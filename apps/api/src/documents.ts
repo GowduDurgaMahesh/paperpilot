@@ -53,8 +53,8 @@ router.post("/extract", upload.single("file"), async (req, res, next) => {
           const page = await document.getPage(pageNumber);
           try {
             const content = await page.getTextContent();
-            const pageText = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
-            characterCount += pageText.length;
+            const pageText = content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("").trim();
+            characterCount += pageText.length + (pageTexts.length > 0 ? 2 : 0);
             if (characterCount > MAX_EXTRACTED_CHARACTERS) {
               res.status(413).json({ error: { code: "TEXT_TOO_LARGE", message: "The extracted document text exceeds the processing limit." } });
               return;
