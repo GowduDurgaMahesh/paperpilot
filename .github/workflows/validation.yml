@@ -32,3 +32,6 @@ jobs:
         run: npm ci
       - name: Typecheck, unit/integration tests, and build
         run: npm run check
+      - name: Report production dependency advisories
+        run: npm audit --omit=dev --audit-level=moderate
+        continue-on-error: true
