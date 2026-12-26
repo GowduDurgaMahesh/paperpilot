@@ -25,7 +25,7 @@ app.use(
   }),
 );
 
-app.use(express.json({ limit: "3mb" }));
+app.use(express.json({ limit: "3mb", inflate: false }));
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
@@ -66,6 +66,7 @@ app.use(
     _next: express.NextFunction,
   ) => {
     if (res.headersSent) {
+      _next(error);
       return;
     }
 
