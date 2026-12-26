@@ -16,7 +16,7 @@
     "typecheck": "npm run typecheck --workspace=@paperpilot/shared && npm run typecheck --workspace=@paperpilot/api && npm run typecheck --workspace=@paperpilot/web",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run build --workspace=@paperpilot/shared && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "concurrently": "^9.2.5",
