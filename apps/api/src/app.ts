@@ -70,6 +70,21 @@ app.use(
       return;
     }
 
+    // Body-parser errors must be handled before document-specific failures.
+    const errorType = typeof error === "object" && error !== null && "type" in error
+      ? error.type : undefined;
+    const bodyErrors = {
+      "entity.parse.failed": { status: 400, code: "INVALID_JSON", message: "Provide valid JSON." },
+      "entity.too.large": { status: 413, code: "REQUEST_TOO_LARGE", message: "The request exceeds the JSON size limit." },
+      "encoding.unsupported": { status: 415, code: "UNSUPPORTED_ENCODING", message: "Compressed request bodies are not supported." },
+      "charset.unsupported": { status: 415, code: "UNSUPPORTED_CHARSET", message: "Use a supported JSON character encoding." },
+    } as const;
+    if (typeof errorType === "string" && Object.hasOwn(bodyErrors, errorType)) {
+      const { status, code, message } = bodyErrors[errorType as keyof typeof bodyErrors];
+      res.status(status).json({ error: { code, message } });
+      return;
+    }
+
     if (error instanceof multer.MulterError) {
       if (error.code === "LIMIT_FILE_SIZE") {
         res.status(413).json({
