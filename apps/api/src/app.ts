@@ -11,6 +11,7 @@ import citationStyleValidationRouter from "./citation-style-validation-route.js"
 import researchGapAnalysisRouter from "./research-gap-analysis-route.js";
 import researchQualityRouter from "./research-quality-route.js";
 import structureAuditRouter from "./structure-audit-route.js";
+import manuscriptReviewRouter from "./manuscript-review-route.js";
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/documents", documentsRouter);
 app.use("/api/documents/audit-structure", structureAuditRouter);
 app.use("/api/research-quality/analyze", researchQualityRouter);
+app.use("/api/manuscripts/review", manuscriptReviewRouter);
 app.use("/api/research-gaps/analyze", researchGapAnalysisRouter);
 app.use("/api/academic-sources/search", academicSourcesRouter);
 app.use("/api/citation-consistency/analyze", citationConsistencyRouter);
