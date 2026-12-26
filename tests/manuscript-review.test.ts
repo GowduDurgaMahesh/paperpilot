@@ -97,3 +97,31 @@ describe("Unified manuscript review API", () => {
     expect(data.review.limitations.join(" ")).toMatch(/not verified/);
   });
 });
+
+describe("JSON transport boundaries", () => {
+  it("rejects malformed JSON without leaking parser details", async () => {
+    const response = await fetch(baseUrl + "/api/manuscripts/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"documentText":',
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe("INVALID_JSON");
+  });
+
+  it("rejects compressed requests before parsing", async () => {
+    const response = await fetch(baseUrl + "/api/manuscripts/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
+      body: "not compressed",
+    });
+    expect(response.status).toBe(415);
+    expect((await response.json()).error.code).toBe("UNSUPPORTED_ENCODING");
+  });
+
+  it("rejects requests exceeding the transport size limit", async () => {
+    const response = await review({ documentText: "a".repeat(3 * 1024 * 1024 + 1) });
+    expect(response.status).toBe(413);
+    expect((await response.json()).error.code).toBe("REQUEST_TOO_LARGE");
+  });
+});
