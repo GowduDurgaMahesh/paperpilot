@@ -1,6 +1,7 @@
 
 import { useRef, useState } from "react";
 import { researchQuestionSchema } from "@paperpilot/shared";
+import ManuscriptReviewPanel from "./ManuscriptReviewPanel";
 import StructureAuditPanel from "./StructureAuditPanel";
 import ResearchQualityPanel from "./ResearchQualityPanel";
 import ResearchGapAnalysisPanel from "./ResearchGapAnalysisPanel";
@@ -452,6 +453,7 @@ export default function App() {
 
             {hasUsableText && (
               <>
+                <ManuscriptReviewPanel key={document.text} documentText={document.text} />
                 <StructureAuditPanel documentText={document.text} />
 
                 <ResearchQualityPanel
