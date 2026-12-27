@@ -1,7 +1,8 @@
-import {allowAuthAttempt} from "./auth-limits";
+import {privateRoute} from "./private-routes";
+import {cleanupExpiredAuth,allowAuthAttempt} from "./auth-limits";
 import {handleAuth} from "./auth-routes";
 import type {SessionDatabase} from "./session";
-export interface Env { DB?: SessionDatabase; FRONTEND_ORIGIN?: string; GOOGLE_CLIENT_ID?: string; AUTH_ENABLED?: string; AUTH_RATE_SECRET?: string }
+export interface Env { DB?: SessionDatabase; FRONTEND_ORIGIN?: string; GOOGLE_CLIENT_ID?: string; AUTH_ENABLED?: string; AUTH_RATE_SECRET?: string; PRIVATE_ENABLED?: string }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const origin = request.headers.get("Origin");
@@ -13,7 +14,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const path = new URL(request.url).pathname;
   if (request.method === "OPTIONS") {
     if (!allowed) return reply(403,{error:"ORIGIN_NOT_ALLOWED"});
-    headers.set("Access-Control-Allow-Methods",env.AUTH_ENABLED === "true" ? "GET, POST, OPTIONS" : "GET, OPTIONS");
+    headers.set("Access-Control-Allow-Methods",env.AUTH_ENABLED === "true" ? "GET, POST, DELETE, OPTIONS" : "GET, OPTIONS");
     headers.set("Access-Control-Allow-Headers","Authorization, Content-Type");
     return new Response(null,{status:204,headers});
   }
@@ -38,7 +39,16 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     headers.forEach((value,key)=>merged.set(key,value));
     return new Response(response.body,{status:response.status,headers:merged});
   }
+  if (path==="/api/profile" || path==="/api/professor/request" || path==="/api/projects" || path.startsWith("/api/projects/")) {
+    if(env.PRIVATE_ENABLED==="true" && env.AUTH_ENABLED==="true" && env.DB && env.GOOGLE_CLIENT_ID && env.AUTH_RATE_SECRET && env.AUTH_RATE_SECRET.length>=32){
+      if(!allowed)return reply(403,{error:"ORIGIN_NOT_ALLOWED"});
+      const response=await privateRoute(request,env.DB);
+      const merged=new Headers(response.headers);
+      headers.forEach((value,key)=>merged.set(key,value));
+      return new Response(response.body,{status:response.status,headers:merged});
+    }
+  }
   if (path.startsWith("/api/")) return reply(401,{error:"AUTHENTICATION_REQUIRED"});
   return reply(404,{error:"NOT_FOUND"});
 }
-export default {fetch: handleRequest};
+export default {fetch: handleRequest, async scheduled(_event:unknown,env:Env){if(env.DB && env.AUTH_ENABLED==="true")await cleanupExpiredAuth(env.DB,Math.floor(Date.now()/1000));}};
