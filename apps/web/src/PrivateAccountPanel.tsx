@@ -1,15 +1,17 @@
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 type GIS={initialize:(options:{client_id:string;nonce:string;callback:(response:{credential:string})=>void})=>void;renderButton:(element:HTMLElement,options:{theme:string;size:string})=>void};
 const base=import.meta.env.VITE_WORKER_URL as string|undefined;
 const client=import.meta.env.VITE_GOOGLE_CLIENT_ID as string|undefined;
 const enabled=!!base && /^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(base) && !!client;
-export default function PrivateAccountPanel({manuscript}:{manuscript?:string}){
+export default function PrivateAccountPanel({manuscript}:{manuscript:string|undefined}){
  const [token,setToken]=useState("");
  const [consent,setConsent]=useState(false);
  const [saveConsent,setSaveConsent]=useState(false);
  const [title,setTitle]=useState("");
  const [status,setStatus]=useState("");
  const [busy,setBusy]=useState(false);
+ useEffect(()=>{setSaveConsent(false);},[manuscript]);
+ const consentRef=useRef(false);
  const button=useRef<HTMLDivElement>(null);
  async function api(path:string,method:string,body?:unknown,credential=token){
   if(!enabled)throw Error("Private accounts are not configured.");
@@ -29,6 +31,7 @@ export default function PrivateAccountPanel({manuscript}:{manuscript?:string}){
    }
    if(!google||!button.current||!client)throw Error("Google Sign-In unavailable.");
    google.accounts.id.initialize({client_id:client,nonce,callback:async response=>{
+    if(!consentRef.current)return;
     setBusy(true);
     try{const result=await api("/api/auth/login","POST",{token:response.credential,nonce,acceptRegistration:true},"");if(typeof result.token!=="string"||!/^[a-f0-9]{64}$/.test(result.token))throw Error("Invalid session.");setToken(result.token);setStatus("Signed in.");}
     catch{setStatus("Sign-in failed. Start again.");}finally{setBusy(false);}
@@ -49,5 +52,5 @@ export default function PrivateAccountPanel({manuscript}:{manuscript?:string}){
   finally{setToken("");setSaveConsent(false);setBusy(false);}
  }
  if(!enabled)return <div className="notice"><strong>Private accounts</strong><p>Cloud authentication is not configured. Local manuscript tools remain available.</p></div>;
- return <div className="notice"><strong>Private account</strong>{!token?<><p>Sign in with Google. Your manuscript stays local unless you explicitly save it.</p><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I consent to creating a private Paperpilot account if needed.</label><button type="button" className="button button-secondary" disabled={!consent||busy} onClick={start}>Prepare Google Sign-In</button><div ref={button}/></>:<><button type="button" className="button button-secondary" disabled={busy} onClick={logout}>Sign out</button>{manuscript&&<><label>Project title <input value={title} maxLength={300} onChange={e=>setTitle(e.target.value)}/></label><label><input type="checkbox" checked={saveConsent} onChange={e=>setSaveConsent(e.target.checked)}/> Save this manuscript to private cloud storage.</label><button type="button" className="button button-primary" disabled={busy||!saveConsent||!title.trim()||manuscript.length>200000} onClick={save}>Save private project</button></>}</>}<p role="status">{status}</p></div>;
+ return <div className="notice"><strong>Private account</strong>{!token?<><p>Sign in with Google. Your manuscript stays local unless you explicitly save it.</p><label><input type="checkbox" checked={consent} onChange={e=>{consentRef.current=e.target.checked;setConsent(e.target.checked);if(!e.target.checked)button.current?.replaceChildren();}}/> I consent to creating a private Paperpilot account if needed.</label><button type="button" className="button button-secondary" disabled={!consent||busy} onClick={start}>Prepare Google Sign-In</button><div ref={button}/></>:<><button type="button" className="button button-secondary" disabled={busy} onClick={logout}>Sign out</button>{manuscript&&<><label>Project title <input value={title} maxLength={300} onChange={e=>setTitle(e.target.value)}/></label><label><input type="checkbox" checked={saveConsent} onChange={e=>setSaveConsent(e.target.checked)}/> Save this manuscript to private cloud storage.</label><button type="button" className="button button-primary" disabled={busy||!saveConsent||!title.trim()||manuscript.length>200000} onClick={save}>Save private project</button></>}</>}<p role="status">{status}</p></div>;
 }
