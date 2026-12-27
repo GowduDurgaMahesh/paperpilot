@@ -1,5 +1,6 @@
 interface Statement {
  bind(...values: (string|number)[]): Statement;
+ all<T>(): Promise<{results:T[]}>;
  first<T>(): Promise<T|null>;
  run(): Promise<{meta:{changes:number}}>;
 }
