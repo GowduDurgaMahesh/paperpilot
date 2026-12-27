@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/research-quality/analyze";
+import { researchQualityRequestSchema } from "@paperpilot/shared";
+import { analyzeResearchQuality } from "../../api/src/research-quality";
 
 type FindingSeverity = "info" | "review" | "warning";
 
@@ -25,19 +26,6 @@ type ResearchQualityReport = {
   findings: ResearchQualityFinding[];
   summary: Record<string, unknown>;
   limitations: string[];
-};
-
-type ApiResponse = {
-  report?: ResearchQualityReport;
-  privacy?: {
-    persisted: boolean;
-    storage: string;
-    externalServicesUsed: boolean;
-  };
-  error?: {
-    code?: string;
-    message?: string;
-  };
 };
 
 type Props = {
@@ -141,37 +129,14 @@ export default function ResearchQualityPanel({
     setReport(null);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          documentText: text,
-        }),
-      });
-
-      const body = (await response.json()) as ApiResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Research quality review failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (!isValidReport(body.report)) {
-        throw new Error(
-          "The API returned an unexpected report format. Please check that the API and web app use the same version.",
-        );
-      }
-
-      setReport(body.report);
+      const parsed = researchQualityRequestSchema.safeParse({ documentText: text });
+      if (!parsed.success) throw new Error("Provide valid extracted document text.");
+      const result = analyzeResearchQuality(parsed.data.documentText);
+      if (!isValidReport(result)) throw new Error("Unexpected local review result.");
+      setReport(result);
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the API. Confirm that the API server is running at 127.0.0.1:4000."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "An unexpected error occurred during the review.",
       );
@@ -242,7 +207,7 @@ export default function ResearchQualityPanel({
 
       {isAnalyzing && (
         <p role="status" aria-live="polite">
-          The API is analyzing the extracted text. Please
+          Your browser is analyzing the extracted text. Please
           wait…
         </p>
       )}
