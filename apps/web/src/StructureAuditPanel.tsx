@@ -1,7 +1,8 @@
 
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/documents/audit-structure";
+import { documentStructureAuditRequestSchema } from "@paperpilot/shared";
+import { auditDocumentStructure } from "../../api/src/structure-audit";
 
 type StructureCheck = {
   id: string;
@@ -18,19 +19,6 @@ type StructureAudit = {
   detectedCount: number;
   notDetectedCount: number;
   limitations: string[];
-};
-
-type AuditResponse = {
-  audit?: StructureAudit;
-  privacy?: {
-    persisted: boolean;
-    storage: string;
-    externalServicesUsed: boolean;
-  };
-  error?: {
-    code?: string;
-    message?: string;
-  };
 };
 
 type Props = {
@@ -55,40 +43,12 @@ export default function StructureAuditPanel({ documentText }: Props) {
     setResult(null);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ documentText }),
-      });
-
-      const body = (await response.json()) as AuditResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Structure audit failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (
-        !body.audit ||
-        body.audit.auditType !== "document_structure" ||
-        !Array.isArray(body.audit.checks) ||
-        !Array.isArray(body.audit.limitations) ||
-        typeof body.audit.detectedCount !== "number" ||
-        typeof body.audit.notDetectedCount !== "number"
-      ) {
-        throw new Error("The server returned an invalid structure-audit result.");
-      }
-
-      setResult(body.audit);
+      const parsed = documentStructureAuditRequestSchema.safeParse({ documentText });
+      if (!parsed.success) throw new Error("Provide non-empty extracted text containing no more than 2,000,000 characters.");
+      setResult(auditDocumentStructure(parsed.data.documentText));
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the API. Make sure the API is running at 127.0.0.1:4000."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "An unexpected error occurred while auditing the document.",
       );
