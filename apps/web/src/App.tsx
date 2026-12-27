@@ -115,6 +115,11 @@ export default function App() {
     setCopied(false);
 
     try {
+      if (selectedFile.name.toLowerCase().endsWith(".pdf")) {
+        const { extractBrowserPdf } = await import("./browser-pdf");
+        setDocument(await extractBrowserPdf(selectedFile));
+        return;
+      }
       const form = new FormData();
       form.append("file", selectedFile);
 
