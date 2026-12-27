@@ -1,0 +1,4 @@
+# Phase 5 research discovery and AI
+Browser Crossref discovery sends only explicitly approved keywords. Local templates, evidence worksheet and exact five-word phrase overlap require no AI or network. Literature term comparison is not novelty verification. Optional Ollama adapter sends topic/question only to localhost, never automatically downloads models or uses a paid fallback. Output is unverified.
+## Validation gates
+CI unit tests use fictional metadata and mocked model responses. Real Crossref CORS, local Ollama origin configuration, browser private-network restrictions, model availability and output quality need runtime validation. No automatic claim entailment, comprehensive literature review or plagiarism detection is implemented. Do not advertise these as verified. Phase 4 cloud provisioning remains outstanding. No main merge or deployment.
