@@ -1,8 +1,7 @@
 
 import { useState } from "react";
 
-const API_URL =
-  "http://127.0.0.1:4000/api/citation-style-validation/analyze";
+import { validateCitationStyle } from "../../api/src/citation-style-validation";
 
 type Finding = {
   code: string;
@@ -26,17 +25,7 @@ type ValidationResult = {
   limitations: string[];
 };
 
-type ApiResponse = {
-  result?: ValidationResult;
-  privacy?: {
-    persisted: boolean;
-    storage: string;
-    externalServicesUsed: boolean;
-  };
-  error?: {
-    message?: string;
-  };
-};
+type Privacy = { persisted: boolean; storage: string; externalServicesUsed: boolean };
 
 type Props = {
   documentText: string;
@@ -61,7 +50,7 @@ export default function CitationStyleValidationPanel({
   documentText,
 }: Props) {
   const [result, setResult] = useState<ValidationResult | null>(null);
-  const [privacy, setPrivacy] = useState<ApiResponse["privacy"]>();
+  const [privacy, setPrivacy] = useState<Privacy>();
   const [error, setError] = useState("");
   const [isValidating, setIsValidating] = useState(false);
 
@@ -74,37 +63,13 @@ export default function CitationStyleValidationPanel({
     setPrivacy(undefined);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          manuscriptText: documentText,
-          selectedStyle: "numbered",
-        }),
-      });
-
-      const body = (await response.json()) as ApiResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Citation formatting validation failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (!body.result || !Array.isArray(body.result.findings)) {
-        throw new Error("The API returned an invalid validation result.");
-      }
-
-      setResult(body.result);
-      setPrivacy(body.privacy);
+      const text = documentText.trim();
+      if (!text || text.length > 200_000) throw new Error("Provide non-empty manuscript text containing at most 200,000 characters.");
+      setResult(validateCitationStyle(text, "numbered"));
+      setPrivacy({ persisted: false, storage: "memory_only", externalServicesUsed: false });
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the API. Confirm the API is running at 127.0.0.1:4000."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "Citation formatting validation could not be completed.",
       );
