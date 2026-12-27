@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import app from "../apps/api/src/app.js";
+import { reviewManuscript } from "../apps/web/src/manuscript-review";
 
 let server: Server;
 let baseUrl: string;
@@ -123,5 +124,28 @@ describe("JSON transport boundaries", () => {
     const response = await review({ documentText: "a".repeat(3 * 1024 * 1024 + 1) });
     expect(response.status).toBe(413);
     expect((await response.json()).error.code).toBe("REQUEST_TOO_LARGE");
+  });
+});
+
+describe("Browser manuscript review parity", () => {
+  it("matches all five API engine outputs for fictional manuscript text", async () => {
+    const text = "Abstract\nExample study.\nMethodology\nA fictional dataset.\nResults\nExample [1] and [3].\nDiscussion\nFuture research should test external data.\nReferences\n[1] Example Author. Example Title. 2025.\n[2] Another Author. Another Title. 2024.";
+    const local = reviewManuscript("  " + text + "  ");
+    const response = await review({ documentText: text });
+    expect(response.status).toBe(200);
+    const { review: remote } = await response.json();
+    for (const key of ["structure", "quality", "gaps", "citationConsistency", "citationStyle", "documentCharacters", "verification", "reportType"] as const) {
+      expect(local[key]).toEqual(remote[key]);
+    }
+    expect(local.verification).toBe("not_verified_against_literature");
+    expect(JSON.stringify(local)).not.toMatch(/"(noveltyScore|plagiarismScore|readinessScore)"/);
+  });
+  it("rejects empty and oversized local input", () => {
+    for (const text of ["", " \n ", "a".repeat(200_001)]) {
+      expect(() => reviewManuscript(text)).toThrow(/200,000/);
+    }
+  });
+  it("accepts the exact character boundary without truncation", () => {
+    expect(reviewManuscript("a".repeat(200_000)).documentCharacters).toBe(200_000);
   });
 });
