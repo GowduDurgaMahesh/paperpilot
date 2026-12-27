@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/citation-consistency/analyze";
+import { analyzeCitationConsistency } from "../../api/src/citation-consistency";
 
 type Finding = {
   code:
@@ -33,17 +33,7 @@ type AnalysisResult = {
   limitations: string[];
 };
 
-type ApiResponse = {
-  result?: AnalysisResult;
-  privacy?: {
-    persisted: boolean;
-    storage: string;
-    externalServicesUsed: boolean;
-  };
-  error?: {
-    message?: string;
-  };
-};
+type Privacy = { persisted: boolean; storage: string; externalServicesUsed: boolean };
 
 type Props = {
   documentText: string;
@@ -68,7 +58,7 @@ export default function CitationConsistencyPanel({
   documentText,
 }: Props) {
   const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [privacy, setPrivacy] = useState<ApiResponse["privacy"]>();
+  const [privacy, setPrivacy] = useState<Privacy>();
   const [error, setError] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -81,34 +71,13 @@ export default function CitationConsistencyPanel({
     setPrivacy(undefined);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ manuscriptText: documentText }),
-      });
-
-      const body = (await response.json()) as ApiResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Citation analysis failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (!body.result || !Array.isArray(body.result.findings)) {
-        throw new Error("The API returned an invalid citation analysis result.");
-      }
-
-      setResult(body.result);
-      setPrivacy(body.privacy);
+      const text = documentText.trim();
+      if (!text || text.length > 200_000) throw new Error("Provide non-empty manuscript text containing at most 200,000 characters.");
+      setResult(analyzeCitationConsistency(text));
+      setPrivacy({ persisted: false, storage: "memory_only", externalServicesUsed: false });
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the API. Confirm the API is running at 127.0.0.1:4000."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "Citation consistency analysis could not be completed.",
       );
