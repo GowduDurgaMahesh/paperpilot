@@ -8,7 +8,7 @@ export async function extractBrowserPdf(file: File) {
   if (file.size === 0 || file.size > MAX_LOCAL_FILE_BYTES) throw new Error("Choose a nonempty PDF no larger than 20 MiB.");
   const data = new Uint8Array(await file.arrayBuffer());
   if (new TextDecoder().decode(data.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid PDF signature.");
-  const task = getDocument({ data, isEvalSupported: false });
+  const task = getDocument({ data });
   try {
     const pdf = await task.promise;
     if (pdf.numPages > MAX_PDF_PAGES) throw new Error("PDF exceeds 300 pages.");
