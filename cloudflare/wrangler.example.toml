@@ -1,0 +1,15 @@
+name = "paperpilot"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+[vars]
+FRONTEND_ORIGIN = "https://gowdudurgamahesh.github.io"
+AUTH_ENABLED = "false"
+PRIVATE_ENABLED = "false"
+GOOGLE_CLIENT_ID = ""
+[triggers]
+crons = ["0 * * * *"]
+[[d1_databases]]
+binding = "DB"
+database_name = "paperpilot"
+database_id = "REPLACE_WITH_FREE_D1_DATABASE_ID"
+migrations_dir = "migrations"
