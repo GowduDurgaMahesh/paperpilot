@@ -84,13 +84,14 @@ async function analyzeResearchQuality(body: unknown) {
   });
 }
 
-function makePdf(text: string): Buffer {
+function makePdf(text: string, multiline = false): Buffer {
   const escaped = text
     .replace(/\\/gu, "\\\\")
     .replace(/\(/gu, "\\(")
     .replace(/\)/gu, "\\)");
 
-  const stream = `BT\n/F1 18 Tf\n72 720 Td\n(${escaped}) Tj\nET`;
+  const lines = multiline ? escaped.split("\n").join(") Tj\n0 -24 Td\n(") : escaped;
+  const stream = `BT\n/F1 18 Tf\n72 720 Td\n(${lines}) Tj\nET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -285,6 +286,14 @@ describe("Document extraction API", () => {
     expect(body.document.wordCount).toBeGreaterThan(0);
     expect(body.privacy.persisted).toBe(false);
     expect(body.privacy.storage).toBe("memory_only");
+  });
+
+  it("preserves separate PDF heading and reference lines", async () => {
+    const response = await uploadFile("lines.pdf", makePdf("Abstract\nExample text\nReferences\n[1] Example source", true), PDF_MIME);
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.document.text.split(/\n+/u).map((line: string) => line.trim())).toEqual(["Abstract", "Example text", "References", "[1] Example source"]);
+    expect(body.document.characterCount).toBe(body.document.text.length);
   });
 
   it("extracts text from a valid DOCX", async () => {

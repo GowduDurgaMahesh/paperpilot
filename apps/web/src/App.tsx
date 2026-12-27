@@ -8,8 +8,9 @@ import AcademicSourcesPanel from "./AcademicSourcesPanel";
 import CitationConsistencyPanel from "./CitationConsistencyPanel";
 import CitationStyleValidationPanel from "./CitationStyleValidationPanel";
 
-const API_URL = "http://127.0.0.1:4000/api/documents/extract";
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const API_URL = import.meta.env.DEV ? "http://127.0.0.1:4000/api/documents/extract" : "/api/documents/extract";
+const MAX_FILE_MIB = import.meta.env.DEV ? 20 : 4;
+const MAX_FILE_SIZE = MAX_FILE_MIB * 1024 * 1024;
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -47,7 +48,7 @@ function validateFile(file: File): string | null {
   }
 
   if (file.size > MAX_FILE_SIZE) {
-    return "The file exceeds the 20 MiB upload limit.";
+    return `The file exceeds the ${MAX_FILE_MIB} MiB upload limit.`;
   }
 
   if (extension === "pdf" && file.type === PDF_MIME) {
@@ -151,7 +152,7 @@ export default function App() {
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "Could not reach the API. Confirm the API is running at 127.0.0.1:4000 and reopen this page using 127.0.0.1:5173."
+          ? "Could not reach the document API. Check that the backend is available and try again."
           : cause instanceof Error
             ? cause.message
             : "An unexpected error occurred.",
@@ -374,7 +375,7 @@ export default function App() {
                 </>
               )}
 
-              <p className="file-guidance">PDF or DOCX · Maximum 20 MiB</p>
+              <p className="file-guidance">PDF or DOCX · Maximum {MAX_FILE_MIB} MiB</p>
             </div>
 
             <div className="upload-actions">
