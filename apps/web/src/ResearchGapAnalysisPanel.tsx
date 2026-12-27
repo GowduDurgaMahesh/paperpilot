@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/research-gaps/analyze";
+import { researchGapAnalysisRequestSchema } from "@paperpilot/shared";
+import { analyzeResearchGaps } from "../../api/src/research-gap-analysis";
 
 type GapType =
   | "stated_limitation"
@@ -31,19 +32,6 @@ type GapReport = {
     missingEvidenceIndicators: number;
   };
   limitations: string[];
-};
-
-type ApiResponse = {
-  report?: unknown;
-  privacy?: {
-    persisted: boolean;
-    storage: string;
-    externalServicesUsed: boolean;
-  };
-  error?: {
-    code?: string;
-    message?: string;
-  };
 };
 
 type Props = {
@@ -155,39 +143,14 @@ export default function ResearchGapAnalysisPanel({
     setReport(null);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentText: text }),
-      });
-
-      let body: ApiResponse;
-
-      try {
-        body = (await response.json()) as ApiResponse;
-      } catch {
-        throw new Error("The API returned an invalid response. Check that the API server is running the expected version.");
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Research gap analysis failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (!isRecord(body) || !isGapReport(body.report)) {
-        throw new Error(
-          "The API returned an unexpected report. Ensure the API and web app use the same version.",
-        );
-      }
-
-      setReport(body.report);
+      const parsed = researchGapAnalysisRequestSchema.safeParse({ documentText: text });
+      if (!parsed.success) throw new Error("Provide valid extracted manuscript text.");
+      const result = analyzeResearchGaps(parsed.data.documentText);
+      if (!isGapReport(result)) throw new Error("Unexpected local research gap report.");
+      setReport(result);
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the API. Confirm that Paperpilot is running at 127.0.0.1:4000 and that the browser can access it."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "Research gap analysis could not be completed.",
       );
