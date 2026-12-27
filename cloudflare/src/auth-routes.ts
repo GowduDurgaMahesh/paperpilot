@@ -18,8 +18,13 @@ export async function handleAuth(request:Request,env:AuthEnv):Promise<Response>{
    if(typeof body?.token!=="string"||typeof body?.nonce!=="string"||!/^[a-f0-9]{64}$/.test(body.nonce))return reply(400,{error:"INVALID_REQUEST"});
    const identity=await verifyIdentityToken(body.token,await keys.get(),{issuer:"https://accounts.google.com",audience:env.GOOGLE_CLIENT_ID},now,body.nonce);
    if(!await consumeNonce(env.DB,body.nonce,now))return reply(401,{error:"INVALID_AUTHENTICATION"});
-   const profile=await env.DB.prepare("SELECT profile_id FROM identities WHERE issuer=? AND subject=?").bind(identity.issuer,identity.subject).first<{profile_id:string}>();
-   if(!profile)return reply(403,{error:"ACCOUNT_NOT_PROVISIONED"});
+   let profile=await env.DB.prepare("SELECT profile_id FROM identities WHERE issuer=? AND subject=?").bind(identity.issuer,identity.subject).first<{profile_id:string}>();
+   if(!profile){
+    if(body.acceptRegistration!==true)return reply(403,{error:"REGISTRATION_CONSENT_REQUIRED"});
+    await env.DB.prepare("INSERT INTO account_registrations(issuer,subject,profile_id) VALUES (?,?,?) ON CONFLICT(issuer,subject) DO NOTHING").bind(identity.issuer,identity.subject,crypto.randomUUID()).run();
+    profile=await env.DB.prepare("SELECT profile_id FROM identities WHERE issuer=? AND subject=?").bind(identity.issuer,identity.subject).first<{profile_id:string}>();
+    if(!profile)return reply(503,{error:"ACCOUNT_NOT_AVAILABLE"});
+   }
    return reply(200,{token:await issueSession(env.DB,profile.profile_id,now),expiresIn:28800});
   }
   if((path==="/api/auth/session"&&request.method==="GET")||(path==="/api/auth/logout"&&request.method==="POST")){
