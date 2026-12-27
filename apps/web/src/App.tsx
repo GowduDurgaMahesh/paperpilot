@@ -8,8 +8,7 @@ import AcademicSourcesPanel from "./AcademicSourcesPanel";
 import CitationConsistencyPanel from "./CitationConsistencyPanel";
 import CitationStyleValidationPanel from "./CitationStyleValidationPanel";
 
-const API_URL = import.meta.env.DEV ? "http://127.0.0.1:4000/api/documents/extract" : "/api/documents/extract";
-const MAX_FILE_MIB = import.meta.env.DEV ? 20 : 4;
+const MAX_FILE_MIB = 20;
 const MAX_FILE_SIZE = MAX_FILE_MIB * 1024 * 1024;
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
@@ -29,13 +28,6 @@ type ExtractedDocument = {
   wordCount: number;
   extractionStatus: ExtractionStatus;
   text: string;
-};
-
-type ApiError = {
-  error?: {
-    code?: string;
-    message?: string;
-  };
 };
 
 type Stage = "document" | "question" | "review";
@@ -120,45 +112,11 @@ export default function App() {
         setDocument(await extractBrowserPdf(selectedFile));
         return;
       }
-      const form = new FormData();
-      form.append("file", selectedFile);
-
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: form,
-      });
-
-      const body = (await response.json()) as {
-        document?: ExtractedDocument;
-      } & ApiError;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Extraction failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (
-        !body.document ||
-        typeof body.document.text !== "string" ||
-        ![
-          "completed",
-          "no_extractable_text",
-          "empty_document",
-        ].includes(body.document.extractionStatus)
-      ) {
-        throw new Error(
-          "The server response did not contain a valid extraction result.",
-        );
-      }
-
-      setDocument(body.document);
+      const { extractBrowserDocx } = await import("./browser-docx");
+      setDocument(await extractBrowserDocx(selectedFile));
     } catch (cause) {
       setError(
-        cause instanceof TypeError
-          ? "Could not reach the document API. Check that the backend is available and try again."
-          : cause instanceof Error
+        cause instanceof Error
             ? cause.message
             : "An unexpected error occurred.",
       );
@@ -241,7 +199,7 @@ export default function App() {
   return (
     <main className="page">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Paperpilot home">
+        <a className="brand" href={import.meta.env.BASE_URL} aria-label="Paperpilot home">
           <span className="brand-mark">P</span>
           <span>Paperpilot</span>
         </a>
