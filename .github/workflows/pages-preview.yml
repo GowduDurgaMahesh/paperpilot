@@ -15,6 +15,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: python3 -m unittest discover -s cloudflare/tests -v
       - run: npm run check
       - run: npm run build --workspace=@paperpilot/web -- --base=/paperpilot/
       - uses: actions/upload-artifact@v4
