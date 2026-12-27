@@ -1,6 +1,7 @@
+import {allowAuthAttempt} from "./auth-limits";
 import {handleAuth} from "./auth-routes";
 import type {SessionDatabase} from "./session";
-export interface Env { DB?: SessionDatabase; FRONTEND_ORIGIN?: string; GOOGLE_CLIENT_ID?: string; AUTH_ENABLED?: string }
+export interface Env { DB?: SessionDatabase; FRONTEND_ORIGIN?: string; GOOGLE_CLIENT_ID?: string; AUTH_ENABLED?: string; AUTH_RATE_SECRET?: string }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const origin = request.headers.get("Origin");
@@ -23,6 +24,15 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   if (["/api/auth/nonce","/api/auth/login","/api/auth/session","/api/auth/logout"].includes(path)) {
     if (!allowed) return reply(403,{error:"ORIGIN_NOT_ALLOWED"});
     if (env.AUTH_ENABLED !== "true" || !env.DB || !env.GOOGLE_CLIENT_ID) return reply(503,{error:"AUTH_NOT_CONFIGURED"});
+    if (request.method==="POST" && (path==="/api/auth/nonce" || path==="/api/auth/login")) {
+      if (!env.AUTH_RATE_SECRET || env.AUTH_RATE_SECRET.length<32) return reply(503,{error:"AUTH_NOT_CONFIGURED"});
+      try {
+        if (!await allowAuthAttempt(env.DB,request.headers.get("CF-Connecting-IP")||"",path.endsWith("/login")?"login":"nonce",env.AUTH_RATE_SECRET,Math.floor(Date.now()/1000))) {
+          headers.set("Retry-After","300");
+          return reply(429,{error:"TOO_MANY_REQUESTS"});
+        }
+      } catch {return reply(503,{error:"AUTH_TEMPORARILY_UNAVAILABLE"});}
+    }
     const response=await handleAuth(request,{DB:env.DB,GOOGLE_CLIENT_ID:env.GOOGLE_CLIENT_ID});
     const merged=new Headers(response.headers);
     headers.forEach((value,key)=>merged.set(key,value));
