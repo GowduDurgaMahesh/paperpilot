@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/academic-sources/search";
+import {discoverSources} from "./research-discovery";
 
 type AcademicSource = {
   title: string;
@@ -38,6 +38,7 @@ type SearchResponse = {
 
 export default function AcademicSourcesPanel() {
   const [query, setQuery] = useState("");
+  const [consent,setConsent]=useState(false);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [privacyNotice, setPrivacyNotice] =
     useState<SearchResponse["privacy"]>(undefined);
@@ -46,6 +47,7 @@ export default function AcademicSourcesPanel() {
 
   async function searchSources(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(!consent||isSearching)return;
 
     const normalizedQuery = query.trim();
 
@@ -65,42 +67,13 @@ export default function AcademicSourcesPanel() {
     setPrivacyNotice(undefined);
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          query: normalizedQuery,
-          limit: 10,
-        }),
-      });
-
-      const body = (await response.json()) as SearchResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          body.error?.message ??
-            `Academic search failed (HTTP ${response.status}).`,
-        );
-      }
-
-      if (
-        !body.result ||
-        !Array.isArray(body.result.sources) ||
-        !Array.isArray(body.result.limitations)
-      ) {
-        throw new Error(
-          "The academic search API returned an invalid response.",
-        );
-      }
-
-      setResult(body.result);
-      setPrivacyNotice(body.privacy);
+      setResult(await discoverSources(normalizedQuery));
+      setPrivacyNotice({persisted:false,storage:"memory_only",externalServicesUsed:true,externalProvider:"Crossref"});
+      setConsent(false);
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "Could not reach the API. Confirm the Paperpilot API is running at 127.0.0.1:4000."
+          ? "Could not reach Crossref. Check your connection and try again."
           : cause instanceof Error
             ? cause.message
             : "Academic search could not be completed.",
@@ -179,10 +152,11 @@ export default function AcademicSourcesPanel() {
             <span>{query.length}/300</span>
           </div>
 
+          <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send these keywords to Crossref. Do not enter confidential text.</label>
           <button
             className="button button-primary"
             type="submit"
-            disabled={isSearching || !query.trim()}
+            disabled={isSearching || !query.trim() || !consent}
             style={{ marginTop: "15px" }}
           >
             {isSearching ? (
@@ -413,7 +387,7 @@ export default function AcademicSourcesPanel() {
                 Privacy:{" "}
                 {privacyNotice.persisted
                   ? "The API reports that data may be persisted."
-                  : "This search result is not persisted by the API."}{" "}
+                  : "Paperpilot does not save this result. Crossref receives the search keywords."}{" "}
                 External provider: {privacyNotice.externalProvider}.
               </p>
             )}
