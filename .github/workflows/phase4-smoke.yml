@@ -82,3 +82,24 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8788/api/health
           node --experimental-strip-types --test research-runtime.test.mjs
+      - name: Install application dependencies for secure Worker
+        run: npm ci --ignore-scripts
+      - name: Verify secure Worker fails closed
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.secure.local.toml --ip 127.0.0.1 --port 8789 > "$RUNNER_TEMP/secure-worker.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/secure-worker.log"' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8789/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8789/api/health
+          for route in research-quality/analyze research-gaps/analyze documents/audit-structure citation-consistency/analyze citation-style-validation/analyze academic-sources/search; do
+            for token in '' 'Bearer fictional-invalid'; do
+              test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: $token" -H 'Content-Type: application/json' -d '{}' "http://127.0.0.1:8789/api/$route")" = 401
+            done
+          done
