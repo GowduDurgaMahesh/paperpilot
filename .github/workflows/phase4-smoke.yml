@@ -135,3 +135,30 @@ jobs:
         continue-on-error: true
       - name: Gate high and critical production vulnerabilities
         run: npm audit --package-lock-only --omit=dev --audit-level=high
+  document-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - name: Probe document libraries
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.documents.local.toml --ip 127.0.0.1 --port 8791 > "$RUNNER_TEMP/document-compat.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/document-compat.log"' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8791/ > "$RUNNER_TEMP/document-compat.json"; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then exit 1; fi
+            sleep 1
+          done
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(!r.pdf||!r.docx||!r.archiveValidation)process.exit(1)' "$RUNNER_TEMP/document-compat.json"
