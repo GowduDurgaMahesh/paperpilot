@@ -1,0 +1,7 @@
+import {useState} from "react";
+import {verifyDoi} from "./doi-verification";
+export default function DoiVerificationPanel(){
+ const [doi,setDoi]=useState("");const [busy,setBusy]=useState(false);const [result,setResult]=useState<Awaited<ReturnType<typeof verifyDoi>>|null>(null);const [error,setError]=useState("");
+ async function lookup(){if(busy)return;setBusy(true);setResult(null);setError("");try{setResult(await verifyDoi(doi));}catch{setError("DOI lookup failed. Check the identifier or connection.");}finally{setBusy(false);}}
+ return <section className="text-panel"><div className="text-panel-heading"><h3>Citation metadata verification</h3></div><div style={{padding:18}}><label>DOI <input value={doi} disabled={busy} maxLength={500} onChange={e=>{setDoi(e.target.value);setResult(null);setError("");}}/></label><p>Lookup sends only this DOI to Crossref.</p><button className="button button-primary" disabled={busy||!doi.trim()} onClick={lookup}>Look up DOI in Crossref</button>{error&&<p role="alert">{error}</p>}{result&&<div role="status">{result.source?<><strong>DOI metadata matched</strong><p>{result.source.title}</p><p>{result.source.authors.join(", ")}</p><a href={result.source.url} target="_blank" rel="noopener noreferrer">Open publication</a></>:<p>Not found in Crossref. This does not prove the citation is invalid.</p>}</div>}<p>Metadata matching does not establish claim support or scientific validity.</p></div></section>;
+}
