@@ -38,3 +38,31 @@ jobs:
       - run: npm run build --workspace @paperpilot/api
       - run: python3 apps/api/cloudflare/generate-fixtures.py
       - run: node --test apps/api/cloudflare/document-extraction.test.mjs apps/api/cloudflare/archive-safety.test.mjs
+  worker-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Wrangler
+        run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - name: Test local Worker and D1
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.local.toml --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/paperpilot-worker.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/paperpilot-worker.log"' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8787/api/health > "$RUNNER_TEMP/health.json"; then break; fi
+            sleep 1
+          done
+          node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(a.status!=="ok"||a.database!=="reachable") process.exit(1)' "$RUNNER_TEMP/health.json"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8787/api/health)" = 405
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/unknown)" = 404
