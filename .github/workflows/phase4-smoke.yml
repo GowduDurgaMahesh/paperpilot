@@ -203,3 +203,38 @@ jobs:
       - run: npm audit --package-lock-only --audit-level=moderate
       - run: npm run build --workspace @paperpilot/shared
       - run: npm run check
+  secure-document-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          python3 generate-fixtures.py
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.documents.secure.local.toml --ip 127.0.0.1 --port 8792 > "$RUNNER_TEMP/secure-doc.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/secure-doc.log"' EXIT
+          url=http://127.0.0.1:8792/api/documents/extract
+          for i in $(seq 1 30); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @fixture.pdf "$url")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid' --data-binary @fixture.pdf "$url")" = 401
+          for format in pdf docx; do
+            mime=application/pdf
+            if [ "$format" = docx ]; then mime=application/vnd.openxmlformats-officedocument.wordprocessingml.document; fi
+            curl -fsS -H 'Authorization: Bearer fixture-document-user' -H "Content-Type: $mime" --data-binary "@fixture.$format" "$url" > "$RUNNER_TEMP/secure-$format.json"
+            node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.text!=="Fictional manuscript"||r.privacy.persisted!==false)process.exit(1)' "$RUNNER_TEMP/secure-$format.json"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -H 'Content-Type: text/plain' --data-binary test "$url")" = 415
