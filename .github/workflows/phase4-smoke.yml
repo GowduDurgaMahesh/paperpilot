@@ -238,3 +238,11 @@ jobs:
             node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.text!=="Fictional manuscript"||r.privacy.persisted!==false)process.exit(1)' "$RUNNER_TEMP/secure-$format.json"
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -H 'Content-Type: text/plain' --data-binary test "$url")" = 415
+          for format in pdf docx; do
+            mime=application/pdf
+            if [ "$format" = docx ]; then mime=application/vnd.openxmlformats-officedocument.wordprocessingml.document; fi
+            curl -fsS -H 'Authorization: Bearer fixture-document-user' -F "file=@fixture.$format;type=$mime" "$url" > "$RUNNER_TEMP/multipart-$format.json"
+            node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.text!=="Fictional manuscript"||r.privacy.persisted!==false)process.exit(1)' "$RUNNER_TEMP/multipart-$format.json"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -F 'file=@fixture.pdf;type=application/pdf' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 400
