@@ -103,3 +103,20 @@ jobs:
               test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: $token" -H 'Content-Type: application/json' -d '{}' "http://127.0.0.1:8789/api/$route")" = 401
             done
           done
+      - name: Verify local D1 project lifecycle
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          wrangler="$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler"
+          state="$RUNNER_TEMP/project-d1"
+          "$wrangler" d1 execute DB --local --config wrangler.projects.local.toml --persist-to "$state" --file project-runtime-schema.sql
+          "$wrangler" dev --local --config wrangler.projects.local.toml --persist-to "$state" --ip 127.0.0.1 --port 8790 > "$RUNNER_TEMP/project-worker.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/project-worker.log"' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS -H 'Authorization: Bearer fixture-a' http://127.0.0.1:8790/api/projects > /dev/null; then break; fi
+            sleep 1
+          done
+          node --test project-runtime.test.mjs
