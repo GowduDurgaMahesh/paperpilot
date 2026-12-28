@@ -19,5 +19,5 @@ export default {async fetch(request){
  try{const doc=await task.promise;if(doc.numPages>5)return new Response(null,{status:413});const parts=[];for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);try{const content=await page.getTextContent();parts.push(content.items.map(item=>"str" in item?item.str:"").join(" "));}finally{page.cleanup();}}text=parts.join("\n");}finally{await task.destroy();}
  }else{await validateDocxArchive(buffer);text=(await mammoth.extractRawText({buffer})).value;}
  return Response.json({text:text.trim(),privacy:{persisted:false,storage:"memory_only"}},{headers:{"Cache-Control":"no-store"}});
- }catch{return Response.json({error:"EXTRACTION_FAILED"},{status:400});}
+ }catch(error){console.error("Synthetic fixture extraction failed",path,error instanceof Error?error.stack:String(error));return Response.json({error:"EXTRACTION_FAILED"},{status:400});}
 }};
