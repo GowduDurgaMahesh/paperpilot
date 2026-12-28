@@ -1,6 +1,7 @@
 
 import { useRef, useState } from "react";
 import { researchQuestionSchema } from "@paperpilot/shared";
+import DoiVerificationPanel from "./DoiVerificationPanel";
 import SourceComparisonPanel from "./SourceComparisonPanel";
 import ResearchPlanningPanel from "./ResearchPlanningPanel";
 import PrivateAccountPanel from "./PrivateAccountPanel";
@@ -778,6 +779,7 @@ export default function App() {
       </section>
 
       <ResearchPlanningPanel />
+      <DoiVerificationPanel />
       <SourceComparisonPanel key={document?.filename ?? "empty"} manuscript={document?.text} />
       <PrivateAccountPanel manuscript={document?.text} />
       <footer className="footer">
