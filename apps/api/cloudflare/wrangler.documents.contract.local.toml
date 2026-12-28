@@ -1,0 +1,7 @@
+# Local only. Never deploy.
+name = "paperpilot-local-document-contract"
+main = "document-contract.local.ts"
+compatibility_date = "2025-11-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
