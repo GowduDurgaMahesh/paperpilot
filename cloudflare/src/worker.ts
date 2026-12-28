@@ -39,7 +39,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     headers.forEach((value,key)=>merged.set(key,value));
     return new Response(response.body,{status:response.status,headers:merged});
   }
-  if (path==="/api/profile" || path==="/api/professor/request" || path==="/api/professor/status" || path==="/api/projects" || path.startsWith("/api/projects/")) {
+  if (path==="/api/shared-projects" || path==="/api/profile" || path==="/api/professor/request" || path==="/api/professor/status" || path==="/api/projects" || path.startsWith("/api/projects/")) {
     if(env.PRIVATE_ENABLED==="true" && env.AUTH_ENABLED==="true" && env.DB && env.GOOGLE_CLIENT_ID && env.AUTH_RATE_SECRET && env.AUTH_RATE_SECRET.length>=32){
       if(!allowed)return reply(403,{error:"ORIGIN_NOT_ALLOWED"});
       const response=await privateRoute(request,env.DB);
