@@ -1,0 +1,28 @@
+name: Phase 4 dependency remediation candidate
+on:
+  push:
+    branches: [phase-4-cloudflare]
+    paths: ['.github/workflows/dependency-remediation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --save-exact multer@2.5.0 --workspace @paperpilot/api
+      - run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact vite@8.4.6 --workspace @paperpilot/web
+      - run: npm audit fix --package-lock-only --ignore-scripts
+      - run: git diff -- package.json apps/api/package.json apps/web/package.json package-lock.json
+      - run: npm audit --package-lock-only --audit-level=moderate
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: python3 apps/api/cloudflare/generate-fixtures.py
+      - run: node --test apps/api/cloudflare/document-extraction.test.mjs apps/api/cloudflare/archive-safety.test.mjs
