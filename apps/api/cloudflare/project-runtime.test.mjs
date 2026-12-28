@@ -12,7 +12,9 @@ test("local D1 project HTTP lifecycle and owner isolation",async()=>{
  const {id}=await created.json();
  const path="/"+id;
  try{
- assert.equal((await call("GET",path)).status,200);
+ const owned=await call("GET",path);
+ assert.equal(owned.status,200);
+ assert.equal((await owned.json()).project.full_text,"Synthetic");
  assert.equal((await call("GET",path,"fixture-b")).status,404);
  assert.equal((await call("PUT",path,"fixture-b",input)).status,404);
  assert.equal((await call("DELETE",path,"fixture-b")).status,404);
@@ -22,4 +24,9 @@ test("local D1 project HTTP lifecycle and owner isolation",async()=>{
  assert.equal((await call("POST","","fixture-a",{...input,title:""})).status,400);
  }finally{assert.equal((await call("DELETE",path)).status,200);}
  assert.equal((await call("GET",path)).status,404);
+ const fresh=await call("POST","","fixture-new",input);
+ assert.equal(fresh.status,201);
+ const freshId=(await fresh.json()).id;
+ assert.equal((await call("GET","/"+freshId,"fixture-new")).status,200);
+ assert.equal((await call("DELETE","/"+freshId,"fixture-new")).status,200);
 });
