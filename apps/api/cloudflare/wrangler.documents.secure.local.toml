@@ -1,0 +1,7 @@
+# Local test only. Never deploy.
+name = "paperpilot-local-secure-documents"
+main = "document-secure.local.ts"
+compatibility_date = "2025-11-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
