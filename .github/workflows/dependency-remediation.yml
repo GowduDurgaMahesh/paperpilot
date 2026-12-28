@@ -23,6 +23,9 @@ jobs:
       - run: git diff -- package.json apps/api/package.json apps/web/package.json package-lock.json
       - run: npm audit --package-lock-only --audit-level=moderate
       - run: npm ci --ignore-scripts
+      - run: npm run build --workspace @paperpilot/shared
       - run: npm run check
       - run: python3 apps/api/cloudflare/generate-fixtures.py
       - run: node --test apps/api/cloudflare/document-extraction.test.mjs apps/api/cloudflare/archive-safety.test.mjs
+      - name: Output verified dependency patch
+        run: git diff -- package.json apps/api/package.json apps/web/package.json package-lock.json
