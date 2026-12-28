@@ -1,0 +1,10 @@
+# TEST ONLY. Never deploy.
+name = "paperpilot-local-projects"
+main = "project-runtime.local.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+[[d1_databases]]
+binding = "DB"
+database_name = "paperpilot-local-test"
+database_id = "00000000-0000-4000-8000-000000000002"
