@@ -5,4 +5,5 @@ import {createAuthenticatedResearchGateway} from "./authenticated-research.mjs";
 export function createSecureResearchWorker(authClient){
  return createAuthenticatedResearchGateway(researchWorker,authClient);
 }
-export default createSecureResearchWorker(null);
+import {createTrustedAuthClient} from "./supabase-auth-client.mjs";
+export default {fetch(request,env){return createSecureResearchWorker(createTrustedAuthClient(env)).fetch(request,env);}};
