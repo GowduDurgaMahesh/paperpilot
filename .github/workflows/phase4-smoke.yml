@@ -37,4 +37,4 @@ jobs:
       - run: node --experimental-transform-types --test apps/api/cloudflare/interview.test.mjs
       - run: npm run build --workspace @paperpilot/api
       - run: python3 apps/api/cloudflare/generate-fixtures.py
-      - run: node --test apps/api/cloudflare/document-extraction.test.mjs
+      - run: node --test apps/api/cloudflare/document-extraction.test.mjs apps/api/cloudflare/archive-safety.test.mjs
