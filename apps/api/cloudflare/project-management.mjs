@@ -28,6 +28,6 @@ export async function updateProject(db,identity,projectId,input){
  return result[0].meta.changes===1;
 }
 export async function deleteProject(db,identity,projectId){
- const result=await db.prepare("DELETE FROM projects WHERE id=? AND user_id=?").bind(id(projectId),owner(identity)).run();
- return result.meta.changes===1;
+ const result=await db.prepare("DELETE FROM projects WHERE id=? AND user_id=? RETURNING id").bind(id(projectId),owner(identity)).first();
+ return result!==null&&result!==undefined;
 }
