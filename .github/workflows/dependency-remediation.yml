@@ -1,0 +1,33 @@
+name: Dependency remediation candidate
+on:
+  push:
+    branches: [feature/github-pages-migration]
+    paths: ['.github/workflows/dependency-remediation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --workspace=@paperpilot/web --save-dev --save-exact vite@8.4.6
+      - run: npm install --workspace=@paperpilot/api --save-exact multer@2.5.0
+      - run: npm audit fix
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm run check
+      - run: python3 -m unittest discover -s cloudflare/tests -v
+      - run: git diff -- package.json apps/web/package.json apps/api/package.json package-lock.json > dependency-remediation.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-dependency-remediation
+          path: |
+            dependency-remediation.patch
+            package.json
+            apps/web/package.json
+            apps/api/package.json
+            package-lock.json
