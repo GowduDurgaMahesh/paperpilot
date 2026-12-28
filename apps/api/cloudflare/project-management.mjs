@@ -13,6 +13,7 @@ export async function listProjects(db,identity){
 export async function createProject(db,identity,input){
  const user=owner(identity), values=fields(input), project=crypto.randomUUID();
  await db.batch([
+ db.prepare("INSERT INTO profiles(id,full_name) VALUES(?,?) ON CONFLICT(id) DO NOTHING").bind(user,"Researcher"),
  db.prepare("INSERT INTO projects(id,user_id,title,abstract,full_text,status) VALUES(?,?,?,?,?,?)").bind(project,user,...values),
  db.prepare("INSERT INTO audit_logs(id,project_id,action) VALUES(?,?,?)").bind(crypto.randomUUID(),project,"create")
  ]);
