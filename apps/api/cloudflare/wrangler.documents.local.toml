@@ -1,0 +1,7 @@
+# Local compatibility experiment only. Never deploy.
+name = "paperpilot-local-documents"
+main = "document-compat.local.ts"
+compatibility_date = "2025-11-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
