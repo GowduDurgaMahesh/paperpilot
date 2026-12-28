@@ -18,3 +18,18 @@ for offset in offsets[1:]:
     pdf += b"%010d 00000 n \n"%offset
 pdf += b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"%xref
 (root / "fixture.pdf").write_bytes(pdf)
+
+from zipfile import ZIP_DEFLATED
+def archive(name, extras, required=True, compression=0):
+    with ZipFile(root / (name + ".docx"), "w", compression=compression) as z:
+        if required:
+            z.writestr("[Content_Types].xml", "<Types/>")
+            z.writestr("word/document.xml", "<document/>")
+        for path, data in extras:
+            z.writestr(path, data)
+archive("missing-components", [("other.xml", "test")], False)
+archive("duplicate-path", [("WORD/DOCUMENT.XML", "test")])
+archive("unsafe-path", [("../outside.xml", "test")])
+archive("too-many-entries", [(f"extra/{i}.xml", "x") for i in range(999)])
+archive("compression-limit", [("extra.xml", "x" * 100000)], compression=ZIP_DEFLATED)
+archive("entry-size-limit", [("extra.xml", "x" * (10 * 1024 * 1024 + 1))])
