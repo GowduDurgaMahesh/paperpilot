@@ -120,3 +120,18 @@ jobs:
             sleep 1
           done
           node --test project-runtime.test.mjs
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked application dependencies
+        run: npm audit --package-lock-only --audit-level=high
+        continue-on-error: true
+      - name: Gate high and critical production vulnerabilities
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
