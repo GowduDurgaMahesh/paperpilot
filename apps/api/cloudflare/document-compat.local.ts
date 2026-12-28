@@ -10,6 +10,8 @@ export default {async fetch(request){
  const path=new URL(request.url).pathname;
  if(path==="/")return Response.json({pdf:typeof getDocument==="function",docx:typeof mammoth.extractRawText==="function",archiveValidation:typeof validateDocxArchive==="function"});
  if(request.method!=="POST"||!["/pdf","/docx"].includes(path))return new Response(null,{status:404});
+ const declared=request.headers.get("Content-Length");
+ if(declared!==null&&Number(declared)>1048576)return new Response(null,{status:413});
  const reader=request.body?.getReader();if(!reader)return new Response(null,{status:400});
  const chunks=[];let size=0;
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1048576){await reader.cancel();return new Response(null,{status:413});}chunks.push(value);}
