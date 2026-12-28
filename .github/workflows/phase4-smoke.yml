@@ -162,3 +162,9 @@ jobs:
             sleep 1
           done
           node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(!r.pdf||!r.docx||!r.archiveValidation)process.exit(1)' "$RUNNER_TEMP/document-compat.json"
+          python3 generate-fixtures.py
+          for format in pdf docx; do
+            curl -fsS --data-binary "@fixture.$format" "http://127.0.0.1:8791/$format" > "$RUNNER_TEMP/extracted-$format.json"
+            node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.text!=="Fictional manuscript"||r.privacy.persisted!==false)process.exit(1)' "$RUNNER_TEMP/extracted-$format.json"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @unsafe-path.docx http://127.0.0.1:8791/docx)" = 400
