@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 
+import {compareLiterature} from "./source-comparison";
 import {discoverSources} from "./research-discovery";
 
 type AcademicSource = {
@@ -37,6 +38,7 @@ type SearchResponse = {
 };
 
 export default function AcademicSourcesPanel() {
+  const [researchQuestion,setResearchQuestion]=useState("");
   const [query, setQuery] = useState("");
   const [consent,setConsent]=useState(false);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -359,6 +361,12 @@ export default function AcademicSourcesPanel() {
               </div>
             )}
 
+            <div className="notice">
+              <strong>Compare research question against retrieved literature</strong>
+              <p>Local keyword screening of actual retrieved titles and available abstracts. This cannot prove novelty.</p>
+              <textarea aria-label="Research question for literature comparison" maxLength={1000} value={researchQuestion} onChange={e=>setResearchQuestion(e.target.value)}/>
+              {researchQuestion.trim()&&compareLiterature(researchQuestion,result.sources).map((entry,i)=><article key={i}><strong>{entry.title}</strong><p>Coverage: {entry.coverage==="title_only"?"Title only":"Title and abstract"}</p><p>Matching terms: {entry.matchedTerms.join(", ")||"None"}</p><p>Unmatched terms: {entry.unmatchedTerms.join(", ")||"None"}</p><p>Requires literature review.</p></article>)}
+            </div>
             <div className="notice">
               <strong>Interpret results carefully</strong>
               <ul
