@@ -118,8 +118,9 @@ export default function AcademicSourcesPanel() {
             id="academic-source-query"
             name="query"
             type="search"
+            disabled={isSearching}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {setQuery(event.target.value);setConsent(false);setResult(null);setPrivacyNotice(undefined);}}
             placeholder="e.g. machine learning for early disease detection"
             maxLength={300}
             required
