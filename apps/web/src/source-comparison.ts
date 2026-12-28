@@ -1,4 +1,4 @@
-const words=(text:string)=>text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu)||[];
+const words=(text:string):string[]=>text.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+/gu)||[];
 function shingles(text:string){const tokens=words(text);const set=new Set<string>();for(let i=0;i+4<tokens.length;i++)set.add(tokens.slice(i,i+5).join(" "));return set;}
 export function compareSource(manuscript:string,source:string){
  if(manuscript.length>200000||source.length>200000)throw Error("Text limit exceeded.");
