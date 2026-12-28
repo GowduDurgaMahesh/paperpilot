@@ -17,6 +17,15 @@ jobs:
       - run: npm ci
       - run: python3 -m unittest discover -s cloudflare/tests -v
       - run: npm run check
+      - name: Dependency security report
+        run: npm audit --json > dependency-audit.json
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: dependency-audit.json
+      - name: Release security gate
+        run: npm audit --audit-level=high
       - run: npm run build --workspace=@paperpilot/web -- --base=/paperpilot/
       - uses: actions/upload-artifact@v4
         with:
