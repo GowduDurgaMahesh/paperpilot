@@ -17,6 +17,10 @@ export async function privateRoute(request:Request,db:SessionDatabase):Promise<R
  return reply(200,{projects:result.results});
  }
  if(path==="/api/professor/status"&&method==="GET")return reply(200,await db.prepare("SELECT status FROM professor_verifications WHERE profile_id=?").bind(owner).first()||{status:"not_requested"});
+ if(path==="/api/shared-projects"&&method==="GET"){
+ const result=await db.prepare("SELECT p.id,p.title,p.updated_at FROM projects p JOIN project_shares s ON s.project_id=p.id JOIN professor_verifications v ON v.profile_id=s.professor_id WHERE s.professor_id=? AND v.status='verified' ORDER BY p.updated_at DESC,p.id LIMIT 100").bind(owner).all();
+ return reply(200,{projects:result.results});
+ }
  const match=path.match(/^\/api\/projects\/([a-f0-9-]{36})(?:\/(share|revoke))?$/);
  if(method==="GET"&&match&&!match[2]){
  const project=await db.prepare("SELECT id,title,abstract,full_text,status FROM projects WHERE id=? AND (user_id=? OR EXISTS(SELECT 1 FROM project_shares s JOIN professor_verifications v ON v.profile_id=s.professor_id WHERE s.project_id=projects.id AND s.professor_id=? AND v.status='verified'))").bind(match[1],owner,owner).first();
@@ -31,6 +35,11 @@ export async function privateRoute(request:Request,db:SessionDatabase):Promise<R
  const reader=request.body.getReader();let raw="",size=0;const decoder=new TextDecoder("utf-8",{fatal:true});
  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2200000){await reader.cancel();return reply(413,{error:"REQUEST_TOO_LARGE"});}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
  let body;try{body=JSON.parse(raw);}catch{return reply(400,{error:"INVALID_JSON"});}
+ if(path==="/api/profile"){
+ if(typeof body?.fullName!=="string"||body.fullName.length>200||typeof body.institution!=="string"||body.institution.length>300)return reply(400,{error:"INVALID_PROFILE"});
+ await db.prepare("UPDATE profiles SET full_name=?,institution=? WHERE id=?").bind(body.fullName.trim(),body.institution.trim(),owner).run();
+ return reply(200,{updated:true});
+ }
  if(match&&!match[2]){
  if(body?.consent!==true||typeof body.title!=="string"||!body.title.trim()||body.title.length>300||typeof body.text!=="string"||body.text.length>200000)return reply(400,{error:"INVALID_PROJECT"});
  const result=await db.prepare("UPDATE projects SET title=?,full_text=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(body.title.trim(),body.text,match[1],owner).run();
