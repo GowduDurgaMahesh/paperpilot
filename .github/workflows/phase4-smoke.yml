@@ -66,3 +66,18 @@ jobs:
           node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(a.status!=="ok"||a.database!=="reachable") process.exit(1)' "$RUNNER_TEMP/health.json"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8787/api/health)" = 405
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/unknown)" = 404
+      - name: Test research Worker
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.research.local.toml --ip 127.0.0.1 --port 8788 > "$RUNNER_TEMP/research-worker.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/research-worker.log"' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8788/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8788/api/health
+          node --experimental-strip-types --test research-runtime.test.mjs
