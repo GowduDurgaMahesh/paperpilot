@@ -21,7 +21,7 @@ jobs:
           node-version: '22'
       - run: node --experimental-sqlite --test apps/api/cloudflare/worker.test.mjs apps/api/cloudflare/sqlite.integration.test.mjs apps/api/cloudflare/projects.test.mjs apps/api/cloudflare/auth.test.mjs apps/api/cloudflare/protected-project.test.mjs apps/api/cloudflare/authenticated-research.test.mjs
 
-      - run: node --experimental-strip-types --test apps/api/cloudflare/research-quality.test.mjs apps/api/cloudflare/research-modules.test.mjs apps/api/cloudflare/citations.test.mjs apps/api/cloudflare/academic-sources.test.mjs apps/api/cloudflare/secure-research-worker.test.mjs
+      - run: node --experimental-strip-types --test apps/api/cloudflare/research-quality.test.mjs apps/api/cloudflare/research-modules.test.mjs apps/api/cloudflare/citations.test.mjs apps/api/cloudflare/academic-sources.test.mjs
   interview:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,6 +33,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
+      - run: node --experimental-strip-types --test apps/api/cloudflare/secure-research-worker.test.mjs apps/api/cloudflare/supabase-auth-client.test.mjs
       - run: npm run build --workspace @paperpilot/shared
       - run: node --experimental-transform-types --test apps/api/cloudflare/interview.test.mjs
       - run: npm run build --workspace @paperpilot/api
