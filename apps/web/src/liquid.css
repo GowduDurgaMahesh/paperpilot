@@ -3,7 +3,7 @@
  --radius:24px; --control-radius:14px; --motion:260ms; --ease:cubic-bezier(.2,.8,.2,1);
  --shadow:0 12px 36px rgb(24 62 44 / 7%);
 }
-body {background:radial-gradient(ellipse at 0 0,#e4efe3 0,transparent 42rem),var(--canvas);color:var(--ink)}
+body {background:var(--canvas);color:var(--ink)}
 .page {overflow-wrap:anywhere}
 .workspace,.text-panel,.notice,.stat-card {border-color:var(--border);background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
 .text-panel,.page>.notice {margin-block:16px}
@@ -21,7 +21,7 @@ label {font-size:13px;line-height:1.65}
 a {color:var(--green-light)}
 .liquid-account {display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);overflow:hidden;isolation:isolate;position:relative;padding:0}
 .liquid-brand {position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:230px;padding:32px;color:white;background:var(--green);border-radius:var(--radius) 36% 24% var(--radius);transition:border-radius 650ms var(--ease)}
-.liquid-brand::before,.liquid-brand::after {content:"";position:absolute;z-index:-1;pointer-events:none;background:radial-gradient(circle at 30% 25%,#8db99a,var(--green-light) 55%,var(--green));width:220px;aspect-ratio:1;border-radius:42% 58% 65% 35%;opacity:.55;right:-65px;bottom:-90px}
+.liquid-brand::before,.liquid-brand::after {content:"";position:absolute;z-index:-1;pointer-events:none;background:var(--green-light);width:220px;aspect-ratio:1;border-radius:42% 58% 65% 35%;opacity:.55;right:-65px;bottom:-90px}
 .liquid-brand::after {width:130px;right:25%;bottom:-65px;opacity:.35}
 .liquid-account[data-state=active] .liquid-brand {border-radius:var(--radius) 18% 42% var(--radius)}
 .liquid-account[data-state=active] .liquid-brand::before {animation:liquid-settle 700ms var(--ease) both}
