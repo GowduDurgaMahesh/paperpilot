@@ -1,5 +1,8 @@
 // Local synthetic fixture experiment only. Never deploy.
 import {getDocument} from "pdfjs-dist/legacy/build/pdf.mjs";
+import {WorkerMessageHandler} from "pdfjs-dist/legacy/build/pdf.worker.mjs";
+// Explicit in-process PDF.js worker for the local compatibility experiment.
+(globalThis as any).pdfjsWorker = {WorkerMessageHandler};
 import mammoth from "mammoth";
 import {validateDocxArchive} from "../src/docx-validation.ts";
 import {Buffer} from "node:buffer";
@@ -19,7 +22,7 @@ export default {async fetch(request){
  stage="pdf-load";
  const task=getDocument({data:new Uint8Array(buffer),useSystemFonts:false,isEvalSupported:false});
  try{const doc=await task.promise;if(doc.numPages>5)return new Response(null,{status:413});stage="pdf-text";const parts=[];for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);try{const content=await page.getTextContent();parts.push(content.items.map(item=>"str" in item?item.str:"").join(" "));}finally{page.cleanup();}}text=parts.join("\n");}finally{await task.destroy();}
- }else{stage="docx-archive";await validateDocxArchive(buffer);stage="docx-text";text=(await mammoth.extractRawText({buffer})).value;}
+ }else{stage="docx-archive";await validateDocxArchive(buffer);stage="docx-text";text=(await mammoth.extractRawText({arrayBuffer:buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength)})).value;}
  return Response.json({text:text.trim(),privacy:{persisted:false,storage:"memory_only"}},{headers:{"Cache-Control":"no-store"}});
  }catch(error){console.error("Synthetic fixture extraction failed",path,error instanceof Error?error.stack:String(error));return Response.json({error:"EXTRACTION_FAILED",stage,diagnostic:error instanceof Error?error.message:String(error)},{status:400});}
 }};
