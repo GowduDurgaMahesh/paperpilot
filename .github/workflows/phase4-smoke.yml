@@ -183,6 +183,7 @@ jobs:
             if [ "$status" != 400 ]; then failed=1; continue; fi
             node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.stage!=="docx-archive"||r.error!=="EXTRACTION_FAILED")process.exit(1)' "$RUNNER_TEMP/rejected-$fixture.json" || failed=1
           done
+          test "$(head -c 1048577 /dev/zero | curl -s -o /dev/null -w '%{http_code}' --data-binary @- http://127.0.0.1:8791/docx)" = 413 || failed=1
           test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @entry-size-limit.docx http://127.0.0.1:8791/docx)" = 413 || failed=1
           test "$(printf invalid | curl -s -o /dev/null -w '%{http_code}' --data-binary @- http://127.0.0.1:8791/pdf)" = 400 || failed=1
           test "$(head -c 1048577 /dev/zero | curl -s -o /dev/null -w '%{http_code}' --data-binary @- http://127.0.0.1:8791/pdf)" = 413 || failed=1
