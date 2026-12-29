@@ -1,0 +1,32 @@
+name: Phase 6 deployment package
+on:
+  push:
+    branches: [phase-6-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build --workspace @paperpilot/shared
+      - run: npm run check
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - name: Bundle real backend without deploying
+        working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" deploy --dry-run --config wrangler.phase6.toml --outdir "$RUNNER_TEMP/phase6-worker"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase6-worker-bundle
+          path: ${{ runner.temp }}/phase6-worker

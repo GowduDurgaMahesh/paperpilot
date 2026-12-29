@@ -1,0 +1,14 @@
+name = "paperpilot-api-9cbc"
+main = "phase6-entry.ts"
+compatibility_date = "2025-11-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[vars]
+SUPABASE_URL = "https://lntjsetbbnbiisqzhwix.supabase.co"
+[[d1_databases]]
+binding = "DB"
+database_name = "paperpilot-db"
+database_id = "9a87a759-018f-4c18-9543-7de16f0cc450"
