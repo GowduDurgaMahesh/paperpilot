@@ -1,7 +1,8 @@
+import { useApiTransport } from "./apiTransport";
 
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/documents/audit-structure";
+const API_URL = "/api/documents/audit-structure";
 
 type StructureCheck = {
   id: string;
@@ -38,6 +39,7 @@ type Props = {
 };
 
 export default function StructureAuditPanel({ documentText }: Props) {
+  const apiRequest=useApiTransport();
   const [result, setResult] = useState<StructureAudit | null>(null);
   const [error, setError] = useState("");
   const [isRunning, setIsRunning] = useState(false);
@@ -55,7 +57,7 @@ export default function StructureAuditPanel({ documentText }: Props) {
     setResult(null);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
