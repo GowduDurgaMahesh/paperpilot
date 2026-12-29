@@ -1,6 +1,7 @@
+import { useApiTransport } from "./apiTransport";
 import { useEffect, useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/research-gaps/analyze";
+const API_URL = "/api/research-gaps/analyze";
 
 type GapType =
   | "stated_limitation"
@@ -123,6 +124,7 @@ function isGapReport(value: unknown): value is GapReport {
 export default function ResearchGapAnalysisPanel({
   documentText,
 }: Props) {
+  const apiRequest=useApiTransport();
   const [report, setReport] = useState<GapReport | null>(null);
   const [error, setError] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -155,7 +157,7 @@ export default function ResearchGapAnalysisPanel({
     setReport(null);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ documentText: text }),
