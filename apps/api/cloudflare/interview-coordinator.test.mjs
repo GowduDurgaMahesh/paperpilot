@@ -1,0 +1,8 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {createRevisionGuard} from "./interview-revision-guard.mjs";
+import {createContinuation} from "./interview-continuation.mjs";
+import {createInterviewCoordinator} from "./interview-coordinator.mjs";
+test("owner binding, concurrency, replay and retry",async()=>{const sql=new DatabaseSync(":memory:");sql.exec(readFileSync(new URL("./interview-replay-proposal.sql",import.meta.url),"utf8"));const db={prepare(q){return {bind(...args){return {async first(){return sql.prepare(q).get(...args)},async run(){return sql.prepare(q).run(...args)}}}}}};try{const c=createInterviewCoordinator(createRevisionGuard(db),await createContinuation(crypto.getRandomValues(new Uint8Array(32))));const a={sub:"a"},b={sub:"b"};const token=await c.start(a);let calls=0;const op=async()=>{calls++;return "fictional";};assert.equal((await c.advance(b,token,op)).status,"invalid");const results=await Promise.all([c.advance(a,token,op),c.advance(a,token,op)]);assert.equal(calls,1);const success=results.find(r=>r.status==="ok");assert.ok(success);assert.equal((await c.advance(a,token,op)).status,"conflict");await assert.rejects(c.advance(a,success.token,async()=>{throw Error("fixture failure");}));const retry=await c.advance(a,success.token,op);assert.equal(retry.status,"ok");assert.equal(await c.delete(b,retry.token),false);assert.equal(await c.delete(a,retry.token),true);assert.equal((await c.advance(a,retry.token,op)).status,"conflict");}finally{sql.close();}});
