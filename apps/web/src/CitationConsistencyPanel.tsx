@@ -1,7 +1,8 @@
+import { useApiTransport } from "./apiTransport";
 
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/citation-consistency/analyze";
+const API_URL = "/api/citation-consistency/analyze";
 
 type Finding = {
   code:
@@ -67,6 +68,7 @@ function findingLabel(code: Finding["code"]): string {
 export default function CitationConsistencyPanel({
   documentText,
 }: Props) {
+  const apiRequest=useApiTransport();
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [privacy, setPrivacy] = useState<ApiResponse["privacy"]>();
   const [error, setError] = useState("");
@@ -81,7 +83,7 @@ export default function CitationConsistencyPanel({
     setPrivacy(undefined);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
