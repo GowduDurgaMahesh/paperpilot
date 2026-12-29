@@ -1,3 +1,4 @@
+import { useApiTransport } from "./apiTransport";
 
 import { useMemo, useRef, useState } from "react";
 import { researchQuestionSchema } from "@paperpilot/shared";
@@ -10,7 +11,7 @@ import AcademicSourcesPanel from "./AcademicSourcesPanel";
 import CitationConsistencyPanel from "./CitationConsistencyPanel";
 import CitationStyleValidationPanel from "./CitationStyleValidationPanel";
 
-const API_URL = "http://127.0.0.1:4000/api/documents/extract";
+const API_URL = "/api/documents/extract";
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
@@ -71,6 +72,7 @@ function formatBytes(bytes: number): string {
 
 type InterviewConfig = {getAccessToken:()=>Promise<string|null>;providerLabel:string;accountId:string};
 export default function App({interview}: {interview?: InterviewConfig} = {}) {
+  const apiRequest=useApiTransport();
   const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken):null,[interview]);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -121,7 +123,7 @@ export default function App({interview}: {interview?: InterviewConfig} = {}) {
       const form = new FormData();
       form.append("file", selectedFile);
 
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         body: form,
       });
