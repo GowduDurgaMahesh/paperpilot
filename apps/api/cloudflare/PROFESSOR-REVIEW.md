@@ -1,0 +1,8 @@
+# Professor verification and review — local design
+Existing Supabase migrations provide owner-only RLS on six core tables; they do not implement professor roles or manuscript versions. The Cloudflare D1 proposal is separate and does not relax those policies.
+## Trust boundary
+Use authenticated provider identity and confirmed institutional email from trusted auth, never editable profile email or client role. Institutional domain eligibility requires manual review; email ownership alone does not establish faculty status. Admin identity must come from a server-managed allowlist or trusted role, never request fields. No self approval. On email change or revocation, deny access; require fresh verification and explicit new grants before restoring access.
+## Sharing
+Owner explicitly creates a snapshot of their selected manuscript and grants one approved professor read access. Snapshot is immutable; later edits do not propagate. Every read joins the active grant, approved verification and selected version. No access to other versions, original project, citations or other project data. Revoke grant immediately; previously copied material cannot be recalled. Project deletion cascades to snapshots and grants. No public links.
+## Release gates
+Test owner/recipient/outsider isolation, admin authorization, email change, revocation and reapproval, deletion cascades, concurrent grants, and audit metadata. Decide retention and storage limits for explicitly saved snapshots; explain backup retention. No real institutional email sending, live database migration or production deployment in this step. Proposal stores manuscript snapshots only for explicit review sharing, never interview state.
