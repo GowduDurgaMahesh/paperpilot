@@ -271,10 +271,13 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/contract.log"' EXIT
           url=http://127.0.0.1:8793/api/documents/extract
-          for i in $(seq 1 30); do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then break; fi
+          ready=0
+          for i in $(seq 1 60); do
+            if [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "$url" || true)" = 401 ]; then ready=$((ready+1)); else ready=0; fi
+            if [ "$ready" -ge 3 ]; then break; fi
             sleep 1
           done
+          test "$ready" -ge 3
           test "$(curl -s -o /dev/null -w '%{http_code}' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 401
           for format in pdf docx; do
             mime=application/pdf
