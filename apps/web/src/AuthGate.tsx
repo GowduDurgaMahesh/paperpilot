@@ -11,8 +11,6 @@ export default function AuthGate({client}:{client:Client}) {
   const [ready,setReady]=useState(false);
   const [register,setRegister]=useState(false);
   const [recovery,setRecovery]=useState(false);
-  const [code,setCode]=useState("");
-  const [codeSent,setCodeSent]=useState(false);
   const [changePassword,setChangePassword]=useState(false);
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
@@ -20,7 +18,8 @@ export default function AuthGate({client}:{client:Client}) {
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
   useEffect(()=>{
-    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>{
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,next)=>{
+      if(event==="PASSWORD_RECOVERY")setChangePassword(true);
       setSession(next && next.user.is_anonymous === false ? next : null);
       setReady(true);
     });
@@ -32,8 +31,8 @@ export default function AuthGate({client}:{client:Client}) {
     lock.current=true;setBusy(true);setMessage("");
     try{
       if(recovery){
-        if(!codeSent){await client.auth.resetPasswordForEmail(email.trim());setCodeSent(true);setMessage("If the account exists, check your email for a recovery code.");}
-        else {const {error}=await client.auth.verifyOtp({email:email.trim(),token:code.trim(),type:"recovery"});if(error)setMessage("Recovery code invalid or expired.");else{setRecovery(false);setChangePassword(true);setCode("");}}
+        await client.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+"/"});
+        setMessage("If recovery is available for this account, check your email for a reset link.");
         return;
       }
       const result=register?await client.auth.signUp({email:email.trim(),password}):await client.auth.signInWithPassword({email:email.trim(),password});
@@ -61,7 +60,7 @@ export default function AuthGate({client}:{client:Client}) {
   if(session){const accountId=session.user.id;const getAccessToken=async()=>{const {data,error}=await client.auth.getSession();return !error&&data.session?.user.id===accountId&&data.session.user.is_anonymous===false?data.session.access_token:null;};return <ApiContext.Provider value={createApiTransport(getAccessToken)}><div className="text-panel"><button className="button button-secondary" disabled={busy} onClick={()=>void logout()}>Sign out</button><button className="button button-secondary" disabled={busy} onClick={()=>{setPassword("");setChangePassword(true);}}>Change password</button><p role="status">{message}</p></div><App key={accountId} {...(import.meta.env.VITE_INTERVIEW_ENABLED==="true" && import.meta.env.VITE_INTERVIEW_PROVIDER ? {interview:{accountId,getAccessToken,providerLabel:import.meta.env.VITE_INTERVIEW_PROVIDER}} : {})}/></ApiContext.Provider>;}
   return <main className="text-panel"><h1>Paperpilot</h1><h2>{recovery?"Recover account":register?"Create account":"Sign in"}</h2><form onSubmit={submit}>
     <label>Email <input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    {recovery ? (codeSent && <label>Recovery code <input required autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label>) : <label>Password <input type="password" autoComplete={register?"new-password":"current-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label>}
-    <button className="button button-primary" disabled={busy} type="submit">{recovery?(codeSent?"Verify code":"Send recovery code"):register?"Register":"Sign in"}</button>
-  </form><button className="button button-secondary" disabled={busy} onClick={()=>{setRegister(!register);setRecovery(false);setCodeSent(false);setCode("");setPassword("");setMessage("");}}>{register?"Already registered? Sign in":"Create an account"}</button><button className="button button-secondary" disabled={busy} onClick={()=>{setRecovery(!recovery);setRegister(false);setCodeSent(false);setCode("");setPassword("");setMessage("");}}>{recovery?"Return to sign in":"Forgot password?"}</button><p role="status">{message}</p></main>;
+    {!recovery && <label>Password <input type="password" autoComplete={register?"new-password":"current-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label>}
+    <button className="button button-primary" disabled={busy} type="submit">{recovery?"Send reset link":register?"Register":"Sign in"}</button>
+  </form><button className="button button-secondary" disabled={busy} onClick={()=>{setRegister(!register);setRecovery(false);setPassword("");setMessage("");}}>{register?"Already registered? Sign in":"Create an account"}</button><button className="button button-secondary" disabled={busy} onClick={()=>{setRecovery(!recovery);setRegister(false);setPassword("");setMessage("");}}>{recovery?"Return to sign in":"Forgot password?"}</button><p role="status">{message}</p></main>;
 }
