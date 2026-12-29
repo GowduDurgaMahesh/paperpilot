@@ -9,7 +9,7 @@ const continuation=createContinuation(new Uint8Array(32).fill(17));
 const integrity=createStateIntegrity(new Uint8Array(32).fill(29));
 const auth={auth:{async getUser(token:string){return ["fixture-a","fixture-b"].includes(token)?{data:{user:{id:token,is_anonymous:false}}}:{error:true};}}};
 export default {async fetch(request:Request,env:{DB:any}){
- const provider=createSchemaProvider({provider:"fixture",policyVersion:"1",approvedFreeConfiguration:true,transport:async({context})=>JSON.parse(context).history.length?"null":JSON.stringify({id:"q1",text:"Why this method?",purpose:"Methodology"})});
+ const provider=createSchemaProvider({provider:"fixture",policyVersion:"1",approvedFreeConfiguration:true,reserveQuota:async()=>true,transport:async({context})=>JSON.parse(context).history.length?"null":JSON.stringify({id:"q1",text:"Why this method?",purpose:"Methodology"})});
  const workflow=createValidatedInterviewWorkflow({guard:createRevisionGuard(env.DB),continuation:await continuation,integrity:await integrity,provider});
  return createInterviewWorkflowApi(auth,workflow).fetch(request);
 }};
