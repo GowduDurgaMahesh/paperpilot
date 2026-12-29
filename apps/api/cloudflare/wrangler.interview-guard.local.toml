@@ -1,0 +1,10 @@
+# Local only. Never deploy.
+name = "paperpilot-local-interview-guard"
+main = "interview-guard.local.mjs"
+compatibility_date = "2025-11-18"
+workers_dev = false
+preview_urls = false
+[[d1_databases]]
+binding = "DB"
+database_name = "paperpilot-local-interview-guard"
+database_id = "00000000-0000-4000-8000-000000000003"
