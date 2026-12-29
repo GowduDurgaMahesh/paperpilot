@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-sqlite --test apps/api/cloudflare/worker.test.mjs apps/api/cloudflare/sqlite.integration.test.mjs apps/api/cloudflare/projects.test.mjs apps/api/cloudflare/project-management.test.mjs apps/api/cloudflare/auth.test.mjs apps/api/cloudflare/protected-project.test.mjs apps/api/cloudflare/authenticated-research.test.mjs apps/api/cloudflare/document-gateway.test.mjs apps/api/cloudflare/multipart-upload.test.mjs apps/api/cloudflare/interview-gateway.test.mjs apps/api/cloudflare/interview-ownership.test.mjs
+      - run: node --experimental-sqlite --test apps/api/cloudflare/worker.test.mjs apps/api/cloudflare/sqlite.integration.test.mjs apps/api/cloudflare/projects.test.mjs apps/api/cloudflare/project-management.test.mjs apps/api/cloudflare/auth.test.mjs apps/api/cloudflare/protected-project.test.mjs apps/api/cloudflare/authenticated-research.test.mjs apps/api/cloudflare/document-gateway.test.mjs apps/api/cloudflare/multipart-upload.test.mjs apps/api/cloudflare/interview-gateway.test.mjs apps/api/cloudflare/interview-ownership.test.mjs apps/api/cloudflare/interview-continuation.test.mjs
 
       - run: node --experimental-strip-types --test apps/api/cloudflare/research-quality.test.mjs apps/api/cloudflare/research-modules.test.mjs apps/api/cloudflare/citations.test.mjs apps/api/cloudflare/academic-sources.test.mjs
   interview:
