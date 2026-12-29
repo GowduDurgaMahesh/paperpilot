@@ -8,10 +8,10 @@ export function createInterviewWorkflow({guard,continuation,integrity,provider,v
  return {
  async start(identity,{filename,documentText,consent}){
  const initial=validateState({filename,documentText,history:[],question:null});
- const question=await provider.generate({consent,context:buildInterviewContext(initial)});
- if(!question)throw Error("INVALID_PROVIDER_RESPONSE");
  const id=await guard.create(identity);
- try{return await seal(identity,id,0,{...initial,question});}catch(e){await guard.delete(identity,id);throw e;}
+ try{const question=await provider.generate({consent,context:buildInterviewContext(initial)});
+ if(!question)throw Error("INVALID_PROVIDER_RESPONSE");
+ return await seal(identity,id,0,{...initial,question});}catch(e){await guard.delete(identity,id);throw e;}
  },
  async advance(identity,{token,state,proof,answer,consent}){
  const meta=await continuation.verify(identity,token);
