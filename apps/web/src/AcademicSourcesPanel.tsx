@@ -1,6 +1,7 @@
+import { useApiTransport } from "./apiTransport";
 import { useState, type FormEvent } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/academic-sources/search";
+const API_URL = "/api/academic-sources/search";
 
 type AcademicSource = {
   title: string;
@@ -37,6 +38,7 @@ type SearchResponse = {
 };
 
 export default function AcademicSourcesPanel() {
+  const apiRequest=useApiTransport();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
   const [privacyNotice, setPrivacyNotice] =
@@ -65,7 +67,7 @@ export default function AcademicSourcesPanel() {
     setPrivacyNotice(undefined);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
