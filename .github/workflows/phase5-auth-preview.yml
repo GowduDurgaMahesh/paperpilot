@@ -21,12 +21,12 @@ jobs:
       - name: Build auth-only preview safely
         env:
           VITE_SUPABASE_URL: https://lntjsetbbnbiisqzhwix.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PAPERPILOT_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TWa5jFKb3yaGkd_k9uiOEg_xCro1Dhi
           VITE_AUTH_PREVIEW_ONLY: 'true'
           VITE_LOCAL_ONLY: 'false'
           VITE_INTERVIEW_ENABLED: 'false'
         run: |
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing publishable key secret; deployment withheld"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing public Supabase publishable key; build withheld"; exit 1; }
           npm run build --workspace=@paperpilot/web -- --base=/paperpilot/
       - name: Upload verified preview bundle
         uses: actions/upload-artifact@v4
