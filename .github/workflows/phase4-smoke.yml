@@ -273,11 +273,15 @@ jobs:
           url=http://127.0.0.1:8793/api/documents/extract
           ready=0
           for i in $(seq 1 60); do
-            if [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "$url" || true)" = 401 ]; then ready=$((ready+1)); else ready=0; fi
-            if [ "$ready" -ge 3 ]; then break; fi
+            if [ "$(curl --max-time 5 -s -o /dev/null -w '%{http_code}' "$url" || true)" = 401 ]; then
+              ready=$((ready+1))
+              if [ "$ready" = 3 ]; then break; fi
+            else
+              ready=0
+            fi
             sleep 1
           done
-          test "$ready" -ge 3
+          test "$ready" = 3
           test "$(curl -s -o /dev/null -w '%{http_code}' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 401
           for format in pdf docx; do
             mime=application/pdf
