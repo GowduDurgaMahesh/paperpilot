@@ -336,3 +336,35 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -H 'Content-Type: application/json' -d '{"filename":"fixture.pdf","documentText":"Fictional manuscript","consent":false}' "$interview")" = 403
           test "$(curl -s -o "$RUNNER_TEMP/interview-disabled.json" -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -H 'Content-Type: application/json' -d '{"filename":"fixture.pdf","documentText":"Fictional manuscript","consent":true}' "$interview")" = 503
           node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.error.code!=="AI_PROVIDER_NOT_CONFIGURED")process.exit(1)' "$RUNNER_TEMP/interview-disabled.json"
+  interview-guard-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          wrangler="$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler"
+          state="$RUNNER_TEMP/interview-guard-state"
+          config=wrangler.interview-guard.local.toml
+          "$wrangler" d1 execute paperpilot-local-interview-guard --local --config "$config" --persist-to "$state" --file interview-replay-proposal.sql
+          "$wrangler" dev --local --config "$config" --persist-to "$state" --ip 127.0.0.1 --port 8795 > "$RUNNER_TEMP/guard.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/guard.log"' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if [ "$(curl -s --max-time 5 http://127.0.0.1:8795/ || true)" = ready ]; then ready=$((ready+1)); else ready=0; fi
+            if [ "$ready" = 3 ]; then break; fi
+            sleep 1
+          done
+          test "$ready" = 3
+          curl -fsS -X POST http://127.0.0.1:8795/ > "$RUNNER_TEMP/guard-result.json"
+          node -e 'if(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).ok!==true)process.exit(1)' "$RUNNER_TEMP/guard-result.json"
