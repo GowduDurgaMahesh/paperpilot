@@ -14,6 +14,6 @@ export function createInterviewWorkflowApi(authClient,workflow){
  if(path.endsWith("/delete"))return await workflow.delete(identity,data.token)?new Response(null,{status:204,headers:{"Cache-Control":"no-store"}}):error("INTERVIEW_SESSION_NOT_FOUND",404);
  if(path.endsWith("/start"))return reply(await workflow.start(identity,data),201);
  const result=await workflow.advance(identity,data);return result.status==="ok"?reply(result,200):error(result.status==="conflict"?"INTERVIEW_CONFLICT":"INVALID_INTERVIEW_STATE",result.status==="conflict"?409:400);
- }catch(e){const codes={INTERVIEW_CAPACITY_REACHED:503,AI_CONSENT_REQUIRED:403,INVALID_INTERVIEW_STATE:400,INVALID_INTERVIEW_CONTEXT:400,AI_PROVIDER_NOT_CONFIGURED:503,INTERVIEW_PROVIDER_TIMEOUT:504,INVALID_PROVIDER_RESPONSE:502};const code=Object.hasOwn(codes,e?.message)?e.message:"INTERVIEW_UNAVAILABLE";return error(code,codes[code]??503);}
+ }catch(e){const codes={INTERVIEW_CAPACITY_REACHED:503,AI_QUOTA_EXHAUSTED:429,AI_CONSENT_REQUIRED:403,INVALID_INTERVIEW_STATE:400,INVALID_INTERVIEW_CONTEXT:400,AI_PROVIDER_NOT_CONFIGURED:503,INTERVIEW_PROVIDER_TIMEOUT:504,INVALID_PROVIDER_RESPONSE:502};const code=Object.hasOwn(codes,e?.message)?e.message:"INTERVIEW_UNAVAILABLE";return error(code,codes[code]??503);}
  }};
 }
