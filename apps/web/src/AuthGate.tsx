@@ -1,0 +1,49 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import type { createAuthClient } from "./authClient";
+import App from "./App";
+
+type Client = NonNullable<ReturnType<typeof createAuthClient>>;
+export default function AuthGate({client}:{client:Client}) {
+  const [session,setSession]=useState<Session|null>(null);
+  const [ready,setReady]=useState(false);
+  const [register,setRegister]=useState(false);
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const lock=useRef(false);
+  useEffect(()=>{
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,next)=>{
+      setSession(next && !next.user.is_anonymous ? next : null);
+      setReady(true);
+    });
+    return ()=>subscription.unsubscribe();
+  },[client]);
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(lock.current)return;
+    lock.current=true;setBusy(true);setMessage("");
+    try{
+      const result=register?await client.auth.signUp({email:email.trim(),password}):await client.auth.signInWithPassword({email:email.trim(),password});
+      if(result.error) setMessage("Authentication unsuccessful. Check your details or try again later.");
+      else if(register&&!result.data.session) setMessage("Check your email for verification, then return here to sign in.");
+    }catch{setMessage("Authentication unavailable. Try again later.");}
+    finally{setPassword("");setBusy(false);lock.current=false;}
+  }
+  async function logout(){
+    if(lock.current)return;
+    lock.current=true;setBusy(true);setMessage("");
+    try{const {error}=await client.auth.signOut({scope:"local"});if(error)setMessage("Sign-out failed. Please retry.");else setSession(null);}
+    catch{setMessage("Sign-out failed. Please retry.");}
+    finally{setBusy(false);lock.current=false;}
+  }
+  if(!ready)return <p role="status">Checking session…</p>;
+  if(session)return <><div className="text-panel"><button className="button button-secondary" disabled={busy} onClick={()=>void logout()}>Sign out</button><p role="status">{message}</p></div><App key={session.user.id}/></>;
+  return <main className="text-panel"><h1>Paperpilot</h1><h2>{register?"Create account":"Sign in"}</h2><form onSubmit={submit}>
+    <label>Email <input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+    <label>Password <input type="password" autoComplete={register?"new-password":"current-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+    <button className="button button-primary" disabled={busy} type="submit">{register?"Register":"Sign in"}</button>
+  </form><button className="button button-secondary" disabled={busy} onClick={()=>{setRegister(!register);setPassword("");setMessage("");}}>{register?"Already registered? Sign in":"Create an account"}</button><p role="status">{message}</p></main>;
+}
