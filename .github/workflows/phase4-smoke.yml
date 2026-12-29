@@ -378,3 +378,36 @@ jobs:
           test "$ready" = 3
           curl -fsS -X POST http://127.0.0.1:8795/ > "$RUNNER_TEMP/guard-result.json"
           node -e 'if(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).ok!==true)process.exit(1)' "$RUNNER_TEMP/guard-result.json"
+  interview-api-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run build --workspace @paperpilot/shared
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          wrangler="$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler"
+          state="$RUNNER_TEMP/interview-api-state"
+          config=wrangler.interview-api.local.toml
+          "$wrangler" d1 execute paperpilot-local-interview-api --local --config "$config" --persist-to "$state" --file interview-replay-proposal.sql
+          "$wrangler" dev --local --config "$config" --persist-to "$state" --ip 127.0.0.1 --port 8796 > "$RUNNER_TEMP/interview-api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/interview-api.log"' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8796/api/interviews/start || true)" = 401 ]; then ready=$((ready+1)); else ready=0; fi
+            if [ "$ready" = 3 ]; then break; fi
+            sleep 1
+          done
+          test "$ready" = 3
+          node interview-api-runtime.test.mjs
