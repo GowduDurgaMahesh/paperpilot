@@ -1,6 +1,8 @@
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { researchQuestionSchema } from "@paperpilot/shared";
+import InterviewPanel from "./InterviewPanel";
+import {createInterviewTransport} from "./interviewTransport";
 import StructureAuditPanel from "./StructureAuditPanel";
 import ResearchQualityPanel from "./ResearchQualityPanel";
 import ResearchGapAnalysisPanel from "./ResearchGapAnalysisPanel";
@@ -67,7 +69,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export default function App() {
+type InterviewConfig = {getAccessToken:()=>Promise<string|null>;providerLabel:string;accountId:string};
+export default function App({interview}: {interview?: InterviewConfig} = {}) {
+  const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken):null,[interview]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -771,6 +775,7 @@ export default function App() {
               </div>
             </div>
 
+            {interview && interviewRequest && hasUsableText && <InterviewPanel key={interview.accountId} filename={document.filename} documentText={document.text} request={interviewRequest} providerLabel={interview.providerLabel}/>}
             <div className="notice">
               <strong>What has actually been checked</strong>
               <p>
