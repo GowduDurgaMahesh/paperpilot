@@ -1,0 +1,6 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {createRevisionGuard} from "./interview-revision-guard.mjs";
+test("owner, replay, lease, expiry and cleanup",async()=>{const sql=new DatabaseSync(":memory:");sql.exec(readFileSync(new URL("./interview-replay-proposal.sql",import.meta.url),"utf8"));const db={prepare(q){return {bind(...args){return {async first(){return sql.prepare(q).get(...args)},async run(){return sql.prepare(q).run(...args)}}}}}};let time=0;const g=createRevisionGuard(db,()=>time),a={sub:"a"},b={sub:"b"};const id=await g.create(a);assert.equal(await g.claim(b,id,0),null);const lease=await g.claim(a,id,0);assert.ok(lease);assert.equal(await g.claim(a,id,0),null);assert.equal(await g.commit(a,id,0,"wrong"),null);assert.equal(await g.commit(a,id,0,lease),1);assert.equal(await g.claim(a,id,0),null);const l2=await g.claim(a,id,1);time=30001;assert.equal(await g.commit(a,id,1,l2),null);const l3=await g.claim(a,id,1);assert.ok(l3);assert.equal(await g.release(a,id,1,l2),false);assert.equal(await g.release(a,id,1,l3),true);assert.equal(await g.delete(b,id),false);time=1800001;assert.equal(await g.claim(a,id,1),null);await g.cleanup();assert.equal(sql.prepare("SELECT count(*) AS n FROM interview_revision_guard").get().n,0);sql.close();});
