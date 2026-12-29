@@ -12,7 +12,7 @@ import CitationConsistencyPanel from "./CitationConsistencyPanel";
 import CitationStyleValidationPanel from "./CitationStyleValidationPanel";
 
 const API_URL = "/api/documents/extract";
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_SIZE = (import.meta.env.PROD?1:20) * 1024 * 1024;
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -50,7 +50,7 @@ function validateFile(file: File): string | null {
   }
 
   if (file.size > MAX_FILE_SIZE) {
-    return "The file exceeds the 20 MiB upload limit.";
+    return "The file exceeds the current upload limit.";
   }
 
   if (extension === "pdf" && file.type === PDF_MIME) {
@@ -157,7 +157,7 @@ export default function App({interview}: {interview?: InterviewConfig} = {}) {
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "Could not reach the API. Confirm the API is running at 127.0.0.1:4000 and reopen this page using 127.0.0.1:5173."
+          ? "Could not reach the research API. Please retry later."
           : cause instanceof Error
             ? cause.message
             : "An unexpected error occurred.",
@@ -241,7 +241,7 @@ export default function App({interview}: {interview?: InterviewConfig} = {}) {
   return (
     <main className="page">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Paperpilot home">
+        <a className="brand" href={import.meta.env.BASE_URL} aria-label="Paperpilot home">
           <span className="brand-mark">P</span>
           <span>Paperpilot</span>
         </a>
