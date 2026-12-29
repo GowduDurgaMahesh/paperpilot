@@ -39,7 +39,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --experimental-strip-types --test apps/api/cloudflare/secure-research-worker.test.mjs apps/api/cloudflare/supabase-auth-client.test.mjs
       - run: npm run build --workspace @paperpilot/shared
-      - run: node --experimental-transform-types --test apps/api/cloudflare/interview.test.mjs apps/api/cloudflare/interview-schema-provider.test.mjs
+      - run: node --experimental-transform-types --test apps/api/cloudflare/interview.test.mjs apps/api/cloudflare/interview-schema-provider.test.mjs apps/api/cloudflare/interview-state-schema.test.mjs
       - run: npm run build --workspace @paperpilot/api
       - run: python3 apps/api/cloudflare/generate-fixtures.py
       - run: node --test apps/api/cloudflare/document-extraction.test.mjs apps/api/cloudflare/archive-safety.test.mjs
