@@ -16,6 +16,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run build --workspace=@paperpilot/shared
       - run: npm run check
       - name: Build auth-only preview safely
         env:
