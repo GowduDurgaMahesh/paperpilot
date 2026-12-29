@@ -4,6 +4,7 @@ on:
     branches: [phase-4-cloudflare]
     paths:
       - 'apps/api/cloudflare/**'
+      - 'apps/web/**'
       - 'package-lock.json'
       - 'package.json'
       - 'apps/*/package.json'
