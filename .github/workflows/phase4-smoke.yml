@@ -231,7 +231,13 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/secure-doc.log"' EXIT
           url=http://127.0.0.1:8792/api/documents/extract
           for i in $(seq 1 30); do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then break; fi
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then
+              sleep 1
+              if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then
+                sleep 1
+                if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then break; fi
+              fi
+            fi
             sleep 1
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @fixture.pdf "$url")" = 401
