@@ -1,6 +1,7 @@
+import { useApiTransport } from "./apiTransport";
 import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:4000/api/research-quality/analyze";
+const API_URL = "/api/research-quality/analyze";
 
 type FindingSeverity = "info" | "review" | "warning";
 
@@ -109,6 +110,7 @@ export default function ResearchQualityPanel({
   documentText,
   filename,
 }: Props) {
+  const apiRequest=useApiTransport();
   const [report, setReport] =
     useState<ResearchQualityReport | null>(null);
 
@@ -141,7 +143,7 @@ export default function ResearchQualityPanel({
     setReport(null);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiRequest(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
