@@ -246,3 +246,40 @@ jobs:
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -F 'file=@fixture.pdf;type=application/pdf' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 400
+  document-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm install --prefix "$RUNNER_TEMP/paperpilot-wrangler" --no-audit --no-fund wrangler@4.50.0
+      - working-directory: apps/api/cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          python3 generate-fixtures.py
+          "$RUNNER_TEMP/paperpilot-wrangler/node_modules/.bin/wrangler" dev --local --config wrangler.documents.contract.local.toml --ip 127.0.0.1 --port 8793 > "$RUNNER_TEMP/contract.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/contract.log"' EXIT
+          url=http://127.0.0.1:8793/api/documents/extract
+          for i in $(seq 1 30); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -F 'file=@fixture.pdf;type=application/pdf' "$url")" = 401
+          for format in pdf docx; do
+            mime=application/pdf
+            if [ "$format" = docx ]; then mime=application/vnd.openxmlformats-officedocument.wordprocessingml.document; fi
+            curl -fsS -D "$RUNNER_TEMP/contract-headers" -H 'Authorization: Bearer fixture-document-user' -F "file=@fixture.$format;type=$mime" "$url" > "$RUNNER_TEMP/contract.json"
+            grep -qi '^cache-control: no-store' "$RUNNER_TEMP/contract-headers"
+            node --input-type=module -e 'import assert from "node:assert/strict";import fs from "node:fs";const [path,format]=process.argv.slice(1);const r=JSON.parse(fs.readFileSync(path,"utf8"));const text="Fictional manuscript";assert.deepEqual(r,{document:{filename:"fixture."+format,format,sizeBytes:fs.statSync("fixture."+format).size,pageCount:format==="pdf"?1:null,characterCount:text.length,wordCount:2,extractionStatus:"completed",text},privacy:{persisted:false,storage:"memory_only"}})' "$RUNNER_TEMP/contract.json" "$format"
+          done
+          test "$(curl -s -o "$RUNNER_TEMP/reject.json" -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -F 'file=@unsafe-path.docx;type=application/vnd.openxmlformats-officedocument.wordprocessingml.document' "$url")" = 400
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(r.error.code!=="INVALID_DOCX"||Object.keys(r.error).sort().join(",")!=="code,message")process.exit(1)' "$RUNNER_TEMP/reject.json"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer fixture-document-user' -F 'file=@fixture.pdf;type=text/plain' "$url")" = 415
