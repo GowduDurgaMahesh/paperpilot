@@ -20,13 +20,15 @@ export function createInterviewWorkflow({guard,continuation,integrity,provider,v
  if(!previous.question||previous.history.length!==meta.revision||typeof answer!=="string"||!answer.trim()||answer.length>5000)return {status:"invalid"};
  const {sessionId:id,revision:rev}=meta;
  const lease=await guard.claim(identity,id,rev);if(!lease)return {status:"conflict"};
+ let committed=false;
  try{
  const history=[...previous.history,{question:previous.question,answer:answer.trim()}];
- const question=await provider.generate({consent,context:buildInterviewContext({...previous,history}),allowCompletion:true});
+ const question=rev===99?null:await provider.generate({consent,context:buildInterviewContext({...previous,history}),allowCompletion:true});
  const next=await seal(identity,id,rev+1,{...previous,history,question:rev===99?null:question});
  if(await guard.commit(identity,id,rev,lease)!==rev+1)return {status:"conflict"};
+ committed=true;
  return {status:"ok",...next};
- }finally{await guard.release(identity,id,rev,lease);}
+ }finally{if(!committed){try{await guard.release(identity,id,rev,lease);}catch{/* Lease expires automatically; preserve original outcome. */}}}
  },
  async delete(identity,token){const meta=await continuation.verify(identity,token);return meta?guard.delete(identity,meta.sessionId):false;}
  };
