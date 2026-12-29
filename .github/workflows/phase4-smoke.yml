@@ -400,6 +400,7 @@ jobs:
           state="$RUNNER_TEMP/interview-api-state"
           config=wrangler.interview-api.local.toml
           "$wrangler" d1 execute paperpilot-local-interview-api --local --config "$config" --persist-to "$state" --file interview-replay-proposal.sql
+          "$wrangler" d1 execute paperpilot-local-interview-api --local --config "$config" --persist-to "$state" --file interview-budget-proposal.sql
           "$wrangler" dev --local --config "$config" --persist-to "$state" --ip 127.0.0.1 --port 8796 > "$RUNNER_TEMP/interview-api.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/interview-api.log"' EXIT
