@@ -1,3 +1,4 @@
+import ProjectPanel from "./ProjectPanel";
 import { useApiTransport } from "./apiTransport";
 
 import { useMemo, useRef, useState } from "react";
@@ -71,7 +72,7 @@ function formatBytes(bytes: number): string {
 }
 
 type InterviewConfig = {getAccessToken:()=>Promise<string|null>;providerLabel:string;accountId:string};
-export default function App({interview}: {interview?: InterviewConfig} = {}) {
+export default function App({interview,privateProjects=false}: {interview?: InterviewConfig;privateProjects?:boolean} = {}) {
   const apiRequest=useApiTransport();
   const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken):null,[interview]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -815,6 +816,7 @@ export default function App({interview}: {interview?: InterviewConfig} = {}) {
         )}
       </section>
 
+      {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
       <footer className="footer">
         <span>Paperpilot · Research with evidence.</span>
         <span>
