@@ -72,7 +72,7 @@ function formatBytes(bytes: number): string {
 }
 
 type InterviewConfig = {getAccessToken:()=>Promise<string|null>;providerLabel:string;accountId:string};
-export default function App({interview,privateProjects=false}: {interview?: InterviewConfig;privateProjects?:boolean} = {}) {
+export default function App({interview,review,privateProjects=false}: {review?:import("react").ReactNode;interview?: InterviewConfig;privateProjects?:boolean} = {}) {
   const apiRequest=useApiTransport();
   const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken,import.meta.env.VITE_API_ORIGIN,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY):null,[interview]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -818,6 +818,7 @@ export default function App({interview,privateProjects=false}: {interview?: Inte
 
       {interview && interviewRequest && <InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/>}
       {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
+      {review}
       <footer className="footer">
         <span>Paperpilot · Research with evidence.</span>
         <span>

@@ -1,0 +1,11 @@
+.review8{margin:24px auto;background:var(--surface,white);color:var(--ink,#18221d);overflow-wrap:anywhere}
+.review8 .review-body{padding:clamp(14px,3vw,28px);line-height:1.55}
+.review8 fieldset,.review8 details[open],.review8 label,.review8 .review-card{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.review8 fieldset{margin:0;padding:0;border:0}
+.review8 :is(h3,h4){margin:16px 0 0}
+.review8 p{margin:0;white-space:pre-wrap}
+.review8 :is(input,select,.review-card,code){padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--canvas,#f7f8f6);color:inherit;font:inherit;max-width:100%;min-width:0}
+.review8 .button{justify-self:start;white-space:normal;max-width:100%;height:auto;min-height:44px}
+.review8 summary{cursor:pointer;font-weight:600}
+.review8 [role=status]:not(:empty){padding-top:14px;font-weight:600}
+.review8 article{max-height:65vh;overflow:auto}

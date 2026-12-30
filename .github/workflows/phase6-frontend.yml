@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review]
   workflow_dispatch:
 permissions:
   contents: read

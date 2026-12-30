@@ -18,6 +18,6 @@ export default function ProjectPanel({manuscript}:{manuscript:string|null}){
  <button type="button" className="button button-secondary" disabled={busy||!manuscript} onClick={()=>setBody(manuscript??"")}>Copy extracted text into project</button>
  <button className="button button-primary" disabled={busy||!title.trim()}>{selected?"Update project":"Save new project"}</button>
  <button type="button" className="button button-secondary" disabled={busy} onClick={clear}>New project</button>
- {selected&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{if(window.confirm("Permanently delete this saved project?"))void run(async()=>{await call("/api/projects/"+selected.id,{method:"DELETE"});clear();setMessage("Project deleted.");await refresh();});}}>Delete project</button>}
+ {selected&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{if(window.confirm("Permanently delete this saved project and revoke all shared versions?"))void run(async()=>{await call("/api/projects/"+selected.id,{method:"DELETE"});clear();setMessage("Project deleted.");await refresh();});}}>Delete project</button>}
  </form><p role="status">{message}</p></section>;
 }
