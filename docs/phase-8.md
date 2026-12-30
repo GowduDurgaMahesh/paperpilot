@@ -1,7 +1,5 @@
 # Professor review
 
-Proposed feature only. Production authorization is pending. This branch does not install the database objects.
-
 An author chooses one saved timestamp from up to 100 recent projects. Checking a professor code reveals the approved email and institution. The separate Share button creates one immutable copy containing the title, abstract and manuscript, visible in that professor's inbox. No public URLs or notifications. No author email or interview data is included. A maximum of ten active shares is allowed per author.
 
 Revocation removes the snapshot, as does deletion of the original project or removal of faculty verification. A recipient who has already read or copied a document cannot be made to forget it. Open views close after five minutes or when the tab is hidden. Refresh reviews to check for new or revoked items.

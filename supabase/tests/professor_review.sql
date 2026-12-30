@@ -8,6 +8,8 @@ begin
  select n,n::text||'@fictional.example.edu',now(),false,'{}'::jsonb from unnest(array[a,b,r]) n;
  insert into private.pp_reviewers values (r);
  insert into public.projects(user_id,title,abstract,full_text) values(a,'Fictional','Test','First version') returning id,updated_at into p,v;
+ if has_table_privilege('authenticated','private.pp_copies','SELECT') or has_function_privilege('anon','public.paperpilot_review(text,jsonb)','EXECUTE') then raise exception 'unexpected access'; end if;
+ set local role authenticated;
  perform set_config('request.jwt.claim.sub',b::text,true);
  x:=public.paperpilot_review('apply','{"institution":"Fictional University","directory":"https://fictional.example.edu/staff/test"}');
  if x->>'state' is distinct from 'pending' then raise exception 'apply failed'; end if;
@@ -16,10 +18,12 @@ begin
   raise exception 'self approval';
  exception when insufficient_privilege then null; end;
  perform set_config('request.jwt.claim.sub',r::text,true);
- select code into token from private.pp_faculty where account=b;
+ select j->>'ticket' into token from jsonb_array_elements(public.paperpilot_review('list')->'queue') j where j->>'account'=b::text;
  params:=jsonb_build_object('account',b,'ticket',token);
  perform public.paperpilot_review('approve',params);
  perform set_config('request.jwt.claim.sub',a::text,true);
+ if public.paperpilot_review('list')->'queue' is distinct from 'null'::jsonb then raise exception 'queue exposed'; end if;
+ if public.paperpilot_review('share',jsonb_build_object('code',token,'project',p,'version',v-interval '1 second'))->>'error' is distinct from 'stale' then raise exception 'stale version'; end if;
  x:=public.paperpilot_review('share',jsonb_build_object('code',token,'project',p,'version',v));
  copy_id:=x->'sent'->0->>'id';
  if copy_id is null then raise exception 'share failed'; end if;
