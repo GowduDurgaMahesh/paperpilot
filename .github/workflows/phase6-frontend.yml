@@ -22,6 +22,8 @@ jobs:
           deno-version: v2.x
       - run: python3 apps/api/cloudflare/generate-fixtures.py
       - run: deno test --no-check --node-modules-dir=none --allow-env --allow-read supabase/functions/paperpilot/index_test.ts
+      - name: Verify deployed Supabase endpoint and authentication boundary
+        run: node scripts/check-paperpilot-edge.mjs
       - run: npm ci
       - run: npm run build --workspace=@paperpilot/shared
       - run: npm run check
@@ -36,6 +38,8 @@ jobs:
         run: |
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing public Supabase publishable key; build withheld"; exit 1; }
           npm run build --workspace=@paperpilot/web -- --base=/paperpilot/
+          grep -Fq 'https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot' apps/web/dist/assets/*.js
+          if grep -Fq '.workers.dev' apps/web/dist/assets/*.js; then exit 1; fi
       - name: Upload verified preview bundle
         uses: actions/upload-artifact@v4
         with:
