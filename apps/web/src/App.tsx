@@ -74,7 +74,7 @@ function formatBytes(bytes: number): string {
 type InterviewConfig = {getAccessToken:()=>Promise<string|null>;providerLabel:string;accountId:string};
 export default function App({interview,privateProjects=false}: {interview?: InterviewConfig;privateProjects?:boolean} = {}) {
   const apiRequest=useApiTransport();
-  const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken):null,[interview]);
+  const interviewRequest=useMemo(()=>interview?createInterviewTransport(interview.getAccessToken,import.meta.env.VITE_API_ORIGIN,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY):null,[interview]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -381,7 +381,7 @@ export default function App({interview,privateProjects=false}: {interview?: Inte
                 </>
               )}
 
-              <p className="file-guidance">PDF or DOCX · Maximum 20 MiB</p>
+              <p className="file-guidance">PDF or DOCX · Maximum {MAX_FILE_SIZE / 1048576} MiB{import.meta.env.PROD ? " · PDF up to 5 pages" : ""}</p>
             </div>
 
             <div className="upload-actions">

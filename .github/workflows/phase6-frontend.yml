@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration]
+    branches: [phase-6-integration, supabase-edge-integration]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: python3 apps/api/cloudflare/generate-fixtures.py
+      - run: deno test --no-check --node-modules-dir=none --allow-env --allow-read supabase/functions/paperpilot/index_test.ts
       - run: npm ci
       - run: npm run build --workspace=@paperpilot/shared
       - run: npm run check
@@ -25,7 +30,7 @@ jobs:
           VITE_SUPABASE_URL: https://lntjsetbbnbiisqzhwix.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TWa5jFKb3yaGkd_k9uiOEg_xCro1Dhi
           VITE_AUTH_PREVIEW_ONLY: 'false'
-          VITE_API_ORIGIN: https://paperpilot-api-9cbc.durgamahesh476.workers.dev
+          VITE_API_ORIGIN: https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot
           VITE_LOCAL_ONLY: 'false'
           VITE_INTERVIEW_ENABLED: 'false'
         run: |

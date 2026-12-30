@@ -1,0 +1,4 @@
+project_id = "paperpilot"
+[functions.paperpilot]
+verify_jwt = false
+entrypoint = "./functions/paperpilot/main.ts"
