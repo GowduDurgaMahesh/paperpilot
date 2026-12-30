@@ -1,5 +1,5 @@
 import { getDocumentProxy } from "npm:unpdf@1.4.0";
-import mammoth from "npm:mammoth@1.13.0";
+import { SaxesParser } from "npm:saxes@6.0.0";
 import {Buffer} from "node:buffer";
 import {validateDocxArchive} from "./docx-validation.ts";
 import {parseDocumentUpload} from "./multipart-upload.mjs";
@@ -25,11 +25,37 @@ export async function extractDocument(request:Request){
     text=parts.join("\n\n");
    }finally{await doc.destroy();}
   }else{
-   try{await validateDocxArchive(buffer);}catch{return fail("INVALID_DOCX",400,"Invalid DOCX package or archive safety limit exceeded.");}
-   text=(await mammoth.extractRawText({buffer})).value;
+   try{text=readBody(await validateDocxArchive(buffer));}catch{return fail("INVALID_DOCX",400,"Invalid DOCX package or archive safety limit exceeded.");}
+
   }
   if(text.length>max)return fail("TEXT_TOO_LARGE",413,"Extracted text exceeds the processing limit.");
   text=text.replace(/\r\n?/gu,"\n").trim();
   return reply({document:{filename:file.name,format,sizeBytes:file.size,pageCount,characterCount:text.length,wordCount:text?text.split(/\s+/u).length:0,extractionStatus:text?"completed":format==="pdf"?"no_extractable_text":"empty_document",text},privacy:{persisted:false,storage:"memory_only"}},200);
  }catch{return fail("EXTRACTION_FAILED",400,"Document text could not be extracted.");}
+}
+
+function readBody(xml:string) {
+ const parser=new SaxesParser({xmlns:true});
+ const namespaces=new Set(["http://schemas.openxmlformats.org/wordprocessingml/2006/main","http://purl.oclc.org/ooxml/wordprocessingml/main"]);
+ let inside=false,body=false,found=false,text="";
+ parser.on("doctype",()=>{throw Error("Unsupported document type");});
+ parser.on("opentag",tag=>{
+   if(!namespaces.has(tag.uri))return;
+   if(tag.local==="body")found=body=true;
+   if(!body)return;
+   if(tag.local==="t")inside=true;
+   if(tag.local==="tab")text+="\t";
+   if(tag.local==="br"||tag.local==="cr")text+="\n";
+ });
+ parser.on("text",s=>{if(inside)text+=s;});
+ parser.on("cdata",s=>{if(inside)text+=s;});
+ parser.on("closetag",tag=>{
+   if(!namespaces.has(tag.uri))return;
+   if(tag.local==="t")inside=false;
+   if(tag.local==="p"&&body)text+="\n\n";
+   if(tag.local==="body")body=false;
+ });
+ parser.write(xml).close();
+ if(!found)throw Error("Missing Word body");
+ return text;
 }

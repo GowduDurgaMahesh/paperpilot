@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import yauzl from "npm:yauzl@3.4.0";
 import type { Entry, ZipFile } from "npm:yauzl@3.4.0";
 
@@ -15,7 +16,8 @@ export class InvalidDocxError extends Error {
   }
 }
 
-export async function validateDocxArchive(buffer: Buffer): Promise<void> {
+export async function validateDocxArchive(buffer: Buffer): Promise<string> {
+  const xml: Buffer[] = [];
   const zip = await new Promise<ZipFile>((resolve, reject) => {
     yauzl.fromBuffer(
       buffer,
@@ -157,6 +159,7 @@ export async function validateDocxArchive(buffer: Buffer): Promise<void> {
               return;
             }
             actualSize += chunk.length;
+            if(name==="word/document.xml") xml.push(chunk);
             if (
               actualSize > MAX_ENTRY_UNCOMPRESSED ||
               actualSize > entry.uncompressedSize
@@ -186,4 +189,5 @@ export async function validateDocxArchive(buffer: Buffer): Promise<void> {
   } finally {
     zip.close();
   }
+  return new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(xml));
 }
