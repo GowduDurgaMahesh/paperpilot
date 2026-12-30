@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,11 @@ jobs:
       - run: deno test --no-check --node-modules-dir=none --allow-env --allow-read supabase/functions/paperpilot/index_test.ts
       - name: Verify deployed Supabase endpoint and authentication boundary
         run: node scripts/check-paperpilot-edge.mjs
+      - run: node --experimental-strip-types supabase/functions/paperpilot-interview/check.mjs
+      - name: Check interview function and signed-out access
+        run: |
+          curl --retry 2 -fsS https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot-interview/api/health | grep -q '"ok":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot-interview/api/interviews/next)" = 401
       - run: npm ci
       - run: npm run build --workspace=@paperpilot/shared
       - run: npm run check
@@ -34,7 +39,8 @@ jobs:
           VITE_AUTH_PREVIEW_ONLY: 'false'
           VITE_API_ORIGIN: https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot
           VITE_LOCAL_ONLY: 'false'
-          VITE_INTERVIEW_ENABLED: 'false'
+          VITE_INTERVIEW_ENABLED: 'true'
+          VITE_INTERVIEW_PROVIDER: 'Supabase gte-small'
         run: |
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing public Supabase publishable key; build withheld"; exit 1; }
           npm run build --workspace=@paperpilot/web -- --base=/paperpilot/

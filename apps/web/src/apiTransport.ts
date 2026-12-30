@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 export type ApiTransport = (path:string,init?:RequestInit)=>Promise<Response>;
 export function createApiTransport(getAccessToken:()=>Promise<string|null>,origin="",publishableKey=""):ApiTransport {
-  if(origin!==""&&origin!=="https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot")throw new Error("Untrusted API origin");
+  if(origin!==""&&origin!=="https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot"&&origin!=="https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot-interview")throw new Error("Untrusted API origin");
   return async(path,init={})=>{
     if(!/^\/api\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path))throw new Error("Invalid API route");
     const token=await getAccessToken();

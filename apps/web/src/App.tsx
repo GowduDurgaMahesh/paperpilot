@@ -778,7 +778,7 @@ export default function App({interview,privateProjects=false}: {interview?: Inte
               </div>
             </div>
 
-            {interview && interviewRequest && hasUsableText && <InterviewPanel key={interview.accountId} filename={document.filename} documentText={document.text} request={interviewRequest} providerLabel={interview.providerLabel}/>}
+
             <div className="notice">
               <strong>What has actually been checked</strong>
               <p>
@@ -816,6 +816,7 @@ export default function App({interview,privateProjects=false}: {interview?: Inte
         )}
       </section>
 
+      {interview && interviewRequest && <InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/>}
       {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
       <footer className="footer">
         <span>Paperpilot · Research with evidence.</span>
