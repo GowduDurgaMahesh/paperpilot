@@ -29,6 +29,9 @@ export default function ReferenceList({items,change}:{items:Reference[];change:(
       </div>
       <small>Draft metadata only. RIS uses generic records. BibTeX uses @misc and preserves author names as written. Verify source types, names and missing fields before submitting. Search returns up to 30 authors per source. Exports exclude abstracts and your notes.</small>
       {items.length>=50&&<p role="status">Shortlist full. Remove a source to add another.</p>}
+      <details><summary>Preview BibTeX</summary>
+        <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:320,overflowY:"auto"}}>{exportList(items,"bib")||"Select a reference for export."}</pre>
+      </details>
       <details><summary>Preview text list</summary><p style={{whiteSpace:"pre-wrap"}}>{exportList(items,"txt")}</p></details>
       {items.some(item=>item.imported)&&<small>Open Manage shortlisted sources to compare imported references with Crossref before exporting.</small>}
       <details><summary>Manage shortlisted sources</summary>

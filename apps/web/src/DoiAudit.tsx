@@ -123,6 +123,9 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
       </>}
       </article>})}
     </details>}
+      <details><summary>Preview matched BibTeX</summary>
+        <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:320,overflowY:"auto"}}>{exportList(selected,"bib")||"Select a reference for export."}</pre>
+      </details>
     <small>BibTeX uses @misc and keeps names as written. Check entry types and author formatting before submission.</small>
     <details><summary>Preview matched bibliography</summary>
       <p style={{whiteSpace:"pre-wrap"}}>{exportList(selected,"txt")||"Select a reference for export."}</p>
