@@ -74,7 +74,7 @@ export function titleSuggestions(text:string,items:Reference[],result:ReturnType
     const hits=lines.filter(line=>line.content.includes(" "+title+" "))
     const first=hits[0]
     if(!first)return []
-    const years=first.raw.match(/\b(?:18|19|20)\d{2}\b/g)??[]
+    const years:string[]=first.raw.match(/\b(?:18|19|20)\d{2}\b/g)??[]
     const yearNote=!item.publicationYear||!years.length?"Year not compared":
       years.includes(String(item.publicationYear))?"Year appears on line":"Check year difference"
     const key=JSON.stringify([item.title,item.authors,item.journal,item.publicationYear,item.doi,item.url,item.imported])
