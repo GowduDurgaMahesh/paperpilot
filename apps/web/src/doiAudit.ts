@@ -3,23 +3,25 @@ import type {Reference} from "./references.ts"
 
 export function audit(text:string,items:Reference[]){
   if(text.length>200000)throw Error("Use up to 200,000 characters. No partial scan was performed.")
-  const occurrences=new Map<string,number[]>()
+  const occurrences=new Map<string,{locations:number[];offsets:number[]}>()
   const lines=text.split(/\r\n?|\n/)
   let skipped=0
   for(const [index,line] of lines.entries()){
-    for(const [raw] of line.matchAll(/\b10\.\d{4,9}\/[^\s<>"\u201c\u201d\[\]{}]+/gi)){
-      let value=raw.replace(/[.,;:!?]+$/,"")
+    for(const token of line.matchAll(/\b10\.\d{4,9}\/[^\s<>"\u201c\u201d\[\]{}]+/gi)){
+      let value=token[0].replace(/[.,;:!?]+$/,"")
       let extra=(value.match(/\)/g)?.length??0)-(value.match(/\(/g)?.length??0)
       while(value.endsWith(")") && extra>0){value=value.slice(0,-1);extra--}
       const id=normalize(value)
       if(!id){skipped++;continue}
-      if(!occurrences.has(id))occurrences.set(id,[])
-      occurrences.get(id)!.push(index+1)
+      const entry=occurrences.get(id)??{locations:[] as number[],offsets:[] as number[]}
+      entry.locations.push(index+1)
+      entry.offsets.push(token.index??0)
+      occurrences.set(id,entry)
       if(occurrences.size>500)throw Error("More than 500 distinct DOIs. Check a smaller section.")
     }
   }
   const list=items.map(item=>({id:identifier(item),title:item.title}))
-  const found=Array.from(occurrences,([id,locations])=>({id,locations,title:list.find(x=>x.id===id)?.title}))
+  const found=Array.from(occurrences,([id,entry])=>({id,...entry,title:list.find(x=>x.id===id)?.title}))
   return {
     matched:found.filter(row=>row.title!==undefined),
     missing:found.filter(row=>row.title===undefined),
@@ -118,10 +120,20 @@ export function titleSuggestions(text:string,items:Reference[],result:ReturnType
   }).sort((a,b)=>a.line-b.line)
 }
 
-export function bibliographyRows(result:ReturnType<typeof audit>,items:Reference[],suggestions:ReturnType<typeof titleSuggestions>,approved:string[],omitted:string[]){
-  const exact=matchedReferences(result,items).map((item,i)=>({
-    item,line:result.matched[i]!.locations[0]!,id:result.matched[i]!.id
-  })).filter(row=>!omitted.includes(row.id))
+type DoiRow=ReturnType<typeof audit>["matched"][number]
+
+export function doiPosition(row:DoiRow,choices:Record<string,number>){
+  const requested=choices[row.id]??0
+  const index=Number.isInteger(requested)&&requested>=0&&requested<row.locations.length?requested:0
+  return {index,line:row.locations[index]!,offset:row.offsets[index]!}
+}
+
+export function bibliographyRows(result:ReturnType<typeof audit>,items:Reference[],suggestions:ReturnType<typeof titleSuggestions>,approved:string[],omitted:string[],choices:Record<string,number>={}){
+  const exact=matchedReferences(result,items).map((item,i)=>{
+    const row=result.matched[i]!
+    return {item,id:row.id,...doiPosition(row,choices)}
+  }).filter(row=>!omitted.includes(row.id))
+    .sort((a,b)=>a.line-b.line||a.offset-b.offset)
   return [...exact,...suggestions.filter(row=>approved.includes(row.key))]
     .sort((a,b)=>a.line-b.line).map(row=>row.item)
 }

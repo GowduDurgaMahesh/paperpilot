@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef,useMemo} from "react"
-import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages} from "./doiAudit"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages,doiPosition} from "./doiAudit"
 import {readMatch} from "./compareReference"
 import {exportList,type Reference} from "./references"
 import "./novelty.css"
@@ -60,12 +60,14 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
     setPositions(previous=>({...previous,[key]:index}))
     approve(previous=>previous.filter(value=>value!==key))
   }
-  const selected=bibliographyRows(result,items,suggestions,approved,omitted)
+  const [doiChoices,setDoiChoices]=useState<Record<string,number>>({})
+  const lines=useMemo(()=>input.split(/\r\n?|\n/),[input])
+  const selected=bibliographyRows(result,items,suggestions,approved,omitted,doiChoices)
   const titleCount=suggestions.filter(row=>approved.includes(row.key)).length
   if(!ordered.length&&!suggestions.length)return <small>No shortlist match. Title review needs a full title of at least three words and 12 characters across up to three consecutive lines without a DOI.</small>
   return <article>
     <h4>Matched bibliography</h4>
-    <small>Draft references follow the first matching DOI or the title passage you select. This order may differ from citation numbers. Verify imported metadata before submission.</small>
+    <small>Draft references follow the selected DOI mention or title passage. The first DOI mention is used by default. This order may differ from citation numbers. Verify imported metadata before submission.</small>
     <p role="status">{selected.length} selected for export · {titleCount} by title · {items.length-selected.length} shortlist entries excluded · {result.missing.length} DOIs missing from shortlist</p>
     {suggestions.length>0&&<>
       <h4>Review possible title matches ({suggestions.length})</h4>
@@ -95,11 +97,31 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
     {ordered.length>0&&<details>
       <summary>Choose DOI references for export</summary>
       <small>Included by default. Changing selection leaves your shortlist and comparison unchanged.</small>
-      {result.matched.map((row,i)=><label key={row.id} style={{display:"flex",alignItems:"baseline"}}>
+      {result.matched.some(row=>row.locations.length>1)&&<>
+        <p>Choose a mention to set the order in the preview and both downloads. Only the reference metadata is exported.</p>
+        <button className="button button-secondary" type="button"
+          disabled={!result.matched.some(row=>doiPosition(row,doiChoices).index>0)}
+          onClick={()=>setDoiChoices({})}>Reset to first DOI mentions</button>
+      </>}
+      {result.matched.map((row,i)=>{
+        const {index,line,offset}=doiPosition(row,doiChoices)
+        const original=lines[line-1]??""
+        const end=offset+row.id.length
+        const choose=(value:number)=>setDoiChoices(prev=>({...prev,[row.id]:value}))
+        return <article key={row.id}><label style={{display:"flex",alignItems:"baseline"}}>
         <input type="checkbox" style={{width:18,flexShrink:0}} checked={!omitted.includes(row.id)}
           onChange={event=>omit(event.target.checked?omitted.filter(id=>id!==row.id):[...omitted,row.id])}/>
-        <span>{row.title} · Line {row.locations[0]}{ordered[i]?.imported?" · RIS import":""}<br/><small>{row.id}</small></span>
-      </label>)}
+        <span>{row.title} · Line {line}{ordered[i]?.imported?" · RIS import":""}<br/><small>{row.id}</small></span>
+      </label>
+      {row.locations.length>1&&<>
+        <div className="n-actions">
+          <button type="button" className="button button-secondary" disabled={index===0} onClick={()=>choose(index-1)}>Previous DOI mention</button>
+          <span role="status">Mention {index+1} of {row.locations.length} · Line {line}</span>
+          <button type="button" className="button button-secondary" disabled={index+1>=row.locations.length} onClick={()=>choose(index+1)}>Next DOI mention</button>
+        </div>
+        <blockquote>{offset>96?"…":""}{original.slice(Math.max(0,offset-96),offset)}<mark>{original.slice(offset,end)}</mark>{original.slice(end,end+96)}{original.length>end+96?"…":""}</blockquote>
+      </>}
+      </article>})}
     </details>}
     <details><summary>Preview matched bibliography</summary>
       <p style={{whiteSpace:"pre-wrap"}}>{exportList(selected,"txt")||"Select a reference for export."}</p>

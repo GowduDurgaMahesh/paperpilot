@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {exportList} from "../apps/web/src/references.ts"
-import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages} from "../apps/web/src/doiAudit.ts"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages,doiPosition} from "../apps/web/src/doiAudit.ts"
 const a={title:"Example",doi:"10.1234/A(1)",url:""}
 const b={title:"Other",doi:null,url:"https://doi.org/10.1234/b"}
 const c={title:"Manual",doi:null,url:""}
@@ -100,3 +100,25 @@ for(const format of ["txt","ris"]){
 }
 assert.equal(wrapped(manual.title+" and "+manual.title)[0].occurrences,1)
 console.log("Repeated title review, passage selection and export order passed")
+
+const body22="Private introduction 10.1234/A(1), then 10.1234/b and 10.1234/a(1).\r\nLater 10.1234/B."
+const scan22=audit(body22,records)
+const [alpha,beta]=scan22.matched
+const choose22={[alpha.id]:1}
+assert.equal(doiPosition(alpha,choose22).offset,body22.indexOf("10.1234/a(1)"))
+assert.equal(doiPosition(beta,{[beta.id]:1}).line,2)
+for(const bad of [-1,1.5,99])assert.equal(doiPosition(alpha,{[alpha.id]:bad}).index,0)
+const rows22=(choices={},omitted=[])=>bibliographyRows(scan22,records,[],[],omitted,choices)
+assert.deepEqual(rows22(),records.slice(0,2))
+assert.deepEqual(rows22(choose22),[records[1],records[0]])
+assert.deepEqual(rows22({...choose22,[beta.id]:1}),records.slice(0,2))
+assert.deepEqual(rows22(choose22,[alpha.id]),[records[1]])
+for(const format of ["ris","txt"]){
+  const out=exportList(rows22(choose22),format)
+  assert.ok(out.indexOf("Other")<out.indexOf("Example"))
+  assert.equal(out.match(/Example/g).length,1)
+  assert.doesNotMatch(out,/Private introduction|Later/)
+}
+assert.deepEqual(alpha.locations,[1,1])
+assert.doesNotMatch(auditReport(scan22),/Private introduction|Later/)
+console.log("Repeated DOI positions, ordering, exclusions, reset and privacy passed")
