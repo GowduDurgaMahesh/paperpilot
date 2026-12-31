@@ -1,0 +1,105 @@
+import {useState,useEffect,useRef,useMemo} from "react"
+import {audit,auditReport} from "./doiAudit"
+import {readMatch} from "./compareReference"
+import type {Reference} from "./references"
+import "./novelty.css"
+
+function Lookup({id,full,add}:{id:string;full:boolean;add:(item:Reference)=>void}){
+  const [source,setSource]=useState<Reference|null>(null)
+  const [busy,wait]=useState(false)
+  const [error,say]=useState("")
+  const pending=useRef<AbortController|null>(null)
+  useEffect(()=>()=>pending.current?.abort(),[])
+  async function lookup(){
+    const controller=new AbortController()
+    pending.current=controller
+    const timer=setTimeout(()=>controller.abort(),12000)
+    wait(true)
+    say("")
+    try{
+      const response=await fetch("https://api.crossref.org/works/"+encodeURIComponent(id),{
+        credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal
+      })
+      if(!response.ok)throw Error()
+      const {date,...record}=readMatch(id,await response.json())
+      setSource({...record,retrieved:date,provider:"Crossref",abstract:null,url:"https://doi.org/"+id})
+    }catch{
+      say("Lookup unavailable or DOI unconfirmed. Check the identifier or retry.")
+    }finally{clearTimeout(timer);wait(false)}
+  }
+  if(full)return <small>Shortlist full. Remove a reference to make room.</small>
+  if(source)return <article>
+    <strong>{source.title}</strong>
+    <small>{[source.authors[0],source.journal,source.publicationYear].filter(Boolean).join(" · ")}</small>
+    <a href={source.url} target="_blank" rel="noreferrer">Check publication</a>
+    <button type="button" className="button button-primary" onClick={()=>add(source)}>Add reviewed source</button>
+  </article>
+  return <>
+    <button type="button" className="button button-secondary" disabled={busy} onClick={lookup}>{busy?"Looking up…":"Look up DOI"}</button>
+    {error&&<span role="status">{error}</span>}
+  </>
+}
+
+function download(report:string){
+  const url=URL.createObjectURL(new Blob([report],{type:"text/plain;charset=utf-8"}))
+  const a=document.createElement("a")
+  a.href=url
+  a.download="Paperpilot-DOI-comparison.txt"
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+
+export default function DoiAudit({documentText,items,change}:{documentText:string;items:Reference[];change:(items:Reference[])=>void}){
+  const [input,setInput]=useState("")
+  const [checked,setChecked]=useState(false)
+  const [error,say]=useState("")
+  function edit(value:string){
+    setChecked(false)
+    say("")
+    setInput(value)
+  }
+  function scan(){
+    try{
+      audit(input,items)
+      setChecked(true)
+    }catch(e){say(e instanceof Error?e.message:"Unable to compare this text.")}
+  }
+  const result=useMemo(()=>checked?audit(input,items):null,[checked,input,items])
+  return <section className="novelty11" tabIndex={-1} id="paper-doi-audit" aria-label="DOI comparison">
+    <h3>Compare DOIs with your shortlist</h3>
+    <p>Check a bibliography or manuscript in this tab. Only “Look up DOI” sends the selected public identifier to Crossref. Review each result before adding it.</p>
+    {documentText&&<button type="button" className="button button-secondary" disabled={!!input} onClick={()=>edit(documentText)}>Use extracted manuscript</button>}
+    <label>Text to check for DOIs<textarea rows={4} value={input} onChange={e=>edit(e.target.value)}/></label>
+    <small>{input.length.toLocaleString()} / 200,000 characters · Up to 500 distinct DOIs. Broken lines, uncommon punctuation and unsupported formats can affect matches.</small>
+    <div className="n-actions">
+      <button type="button" className="button button-primary" disabled={!input.trim()} onClick={scan}>Compare DOIs</button>
+      <button type="button" className="button button-secondary" onClick={()=>edit("")}>Clear DOI check</button>
+    </div>
+    {error&&<p role="alert">{error}</p>}
+    {result&&<>
+      <p role="status">{result.matched.length} matched · {result.missing.length} missing from shortlist · {result.repeated.length} repeated in text · {result.skipped} unsupported candidates skipped</p>
+      {!result.matched.length&&!result.missing.length&&<strong>No supported DOIs found. Check the text manually.</strong>}
+      <small>Line numbers refer to the text above. Repeated mentions can be intentional. Matches only confirm the same identifier appears in both lists.</small>
+      {result.missing.length>0&&<><h4>Missing from shortlist</h4>
+        <div style={{maxHeight:420,overflowY:"auto"}}>
+          {result.missing.map(row=><article key={row.id}>
+            <strong>{row.id}</strong><small>Lines {row.locations.join(", ")}</small>
+            <Lookup id={row.id} full={items.length>=50} add={item=>change([...items,item])}/>
+          </article>)}
+        </div></>}
+      <details><summary>Repeated in text ({result.repeated.length})</summary>
+        {result.repeated.map(r=><p key={r.id}>{r.id} · Lines {r.locations.join(", ")}</p>)}
+      </details>
+      <details><summary>Matched references ({result.matched.length})</summary>
+        {result.matched.map(r=><p key={r.id}>{r.title} · {r.id} · Lines {r.locations.join(", ")}</p>)}
+      </details>
+      <details><summary>Shortlist DOIs absent from this text ({result.absent.length})</summary>
+        {result.absent.map(r=><p key={r.id}>{r.title} · {r.id}</p>)}
+      </details>
+      <details><summary>Shortlisted sources without a comparable DOI ({result.unsupported.length})</summary>
+        {result.unsupported.map((r,i)=><p key={i}>{r.title}</p>)}
+      </details>
+      <button type="button" className="button button-secondary" onClick={()=>download(auditReport(result))}>Download DOI comparison</button>
+    </>}
+  </section>
+}

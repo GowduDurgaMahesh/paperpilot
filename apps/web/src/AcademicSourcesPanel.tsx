@@ -1,3 +1,4 @@
+import DoiAudit from "./DoiAudit"
 import ReferenceList from "./ReferenceList";
 import {keyFor,unique,type Reference} from "./references";
 import VerificationPanel from "./VerificationPanel";
@@ -442,6 +443,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
             )}
           </div>
         )}
+        <DoiAudit documentText={documentText} items={shortlist} change={setShortlist}/>
         <div id="paper-evidence" tabIndex={-1}><VerificationPanel question={question} documentText={documentText} sources={reviewSources}/>
         </div>
         <div id="paper-literature" tabIndex={-1}><NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
