@@ -1,3 +1,4 @@
+import ReferenceReview from "./ReferenceReview"
 import RisImport from "./RisImport"
 import {exportList, keyFor, publicLink, type Reference} from "./references"
 import "./novelty.css"
@@ -28,10 +29,11 @@ export default function ReferenceList({items,change}:{items:Reference[];change:(
       <small>Draft metadata only. RIS uses generic records. Verify source types, names and missing fields before submitting. Search returns up to 30 authors per source. Exports exclude abstracts and your notes.</small>
       {items.length>=50&&<p role="status">Shortlist full. Remove a source to add another.</p>}
       <details><summary>Preview text list</summary><p style={{whiteSpace:"pre-wrap"}}>{exportList(items,"txt")}</p></details>
+      {items.some(item=>item.imported)&&<small>Open Manage shortlisted sources to compare imported references with Crossref before exporting.</small>}
       <details><summary>Manage shortlisted sources</summary>
       {items.map((item,i)=><article key={keyFor(item)}>
         <strong>{i+1}. {item.title}</strong>
-        {item.imported&&<small>Imported RIS · unverified</small>}
+        {item.imported&&<ReferenceReview item={item} update={value=>change(items.map(entry=>entry===item?value:entry))}/>}
         <small>{[item.authors[0],item.publicationYear,item.journal].filter(Boolean).join(" · ")}</small>
         <div className="n-actions">
           {publicLink(item)&&<a target="_blank" rel="noreferrer" href={publicLink(item)}>{item.imported&&!item.doi?"Open external link · "+new URL(publicLink(item)).hostname:"Open source"}</a>}
