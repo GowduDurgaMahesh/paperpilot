@@ -506,7 +506,7 @@ export default function App({interview,review,privateProjects=false}: {review?:i
                   documentText={document.text}
                 />
 
-                <AcademicSourcesPanel />
+
 
                 <CitationConsistencyPanel documentText={document.text} />
 
@@ -816,6 +816,7 @@ export default function App({interview,review,privateProjects=false}: {review?:i
         )}
       </section>
 
+      <AcademicSourcesPanel documentText={document?.text??""}/>
       {interview && interviewRequest && <InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/>}
       {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
       {review}

@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://lntjsetbbnbiisqzhwix.supabase.co/functions/v1/paperpilot-interview/api/interviews/next)" = 401
       - run: npm ci
       - run: npm run build --workspace=@paperpilot/shared
+      - run: node --experimental-strip-types scripts/check-overlap.mjs
       - run: npm run check
       - name: Build integrated frontend
         env:

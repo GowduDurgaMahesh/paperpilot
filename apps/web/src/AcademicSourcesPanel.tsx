@@ -1,3 +1,4 @@
+import OverlapPanel from "./OverlapPanel";
 import { useApiTransport } from "./apiTransport";
 import { useState, type FormEvent } from "react";
 
@@ -37,7 +38,8 @@ type SearchResponse = {
   };
 };
 
-export default function AcademicSourcesPanel() {
+export default function AcademicSourcesPanel({documentText=""}:{documentText?:string}={}) {
+  const [retrieved,setRetrieved]=useState("");
   const apiRequest=useApiTransport();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -64,6 +66,7 @@ export default function AcademicSourcesPanel() {
     setIsSearching(true);
     setError("");
     setResult(null);
+    setRetrieved("");
     setPrivacyNotice(undefined);
 
     try {
@@ -98,11 +101,12 @@ export default function AcademicSourcesPanel() {
       }
 
       setResult(body.result);
+      setRetrieved(new Date().toLocaleString());
       setPrivacyNotice(body.privacy);
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "Could not reach the API. Confirm the Paperpilot API is running at 127.0.0.1:4000."
+          ? "Search could not connect. Retry or compare a supplied passage below."
           : cause instanceof Error
             ? cause.message
             : "Academic search could not be completed.",
@@ -124,7 +128,7 @@ export default function AcademicSourcesPanel() {
           </h3>
           <p>
             Search publication metadata from Crossref using your research
-            topic.
+            topic. Search sends your keywords to Crossref. Keep private text out of the search field.
           </p>
         </div>
       </div>
@@ -160,7 +164,7 @@ export default function AcademicSourcesPanel() {
               padding: "12px",
               border: "1px solid var(--border, #dce5dc)",
               borderRadius: "9px",
-              background: "#fff",
+              background: "var(--surface,#fff)",
               color: "inherit",
               font: "inherit",
             }}
@@ -212,6 +216,8 @@ export default function AcademicSourcesPanel() {
           </div>
         )}
 
+        <OverlapPanel documentText={documentText} retrieved={retrieved}
+          abstracts={(result?.sources??[]).map(s=>({title:s.title,text:s.abstract??"",doi:s.doi}))}/>
         {result && (
           <div
             className="results"
@@ -251,7 +257,7 @@ export default function AcademicSourcesPanel() {
                       padding: "17px",
                       border: "1px solid #e0e7df",
                       borderRadius: "11px",
-                      background: "#fff",
+                      background: "var(--surface,#fff)",
                     }}
                   >
                     <p

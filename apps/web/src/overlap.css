@@ -1,0 +1,13 @@
+.overlap9,.overlap9 label,.report9,.overlap9 article{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-width:0;overflow-wrap:anywhere}
+.overlap9{margin-top:22px;padding-top:20px;border-top:1px solid var(--border);line-height:1.55;color:var(--ink,#18221d)}
+.overlap9 :is(h3,p,blockquote){margin:0}
+.overlap9 :is(textarea,input:not([type=checkbox]),details){padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--canvas,#f7f8f6);color:inherit;font:inherit;min-width:0}
+.overlap9 :is(textarea,input:not([type=checkbox])){width:100%;resize:vertical}
+.overlap9 :is(.scope,.actions9){display:flex;gap:10px;align-items:center}
+.overlap9 .actions9{flex-wrap:wrap}
+.overlap9 .button{justify-self:start;white-space:normal;height:auto;min-height:44px}
+.overlap9 summary{cursor:pointer;font-weight:600}
+.overlap9 small{display:block;color:var(--muted)}
+.overlap9 article{margin-top:14px;padding:12px;background:var(--surface,#fff);border-radius:8px}
+.overlap9 blockquote{padding-left:12px;border-left:3px solid var(--green);white-space:pre-wrap}
+.overlap9 a{color:var(--green)}
