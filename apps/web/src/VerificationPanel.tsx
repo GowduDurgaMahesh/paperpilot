@@ -3,7 +3,7 @@ import {normalize,candidates,parseWork,flags,report,type Entry,type Source} from
 import "./novelty.css"
 
 const blank:Entry={id:"",title:"",year:"",claim:"",evidence:"",locator:"",notes:"",verdict:"Unresolved",record:null}
-export default function VerificationPanel({question,documentText,sources,retrieved}:{question:string;documentText:string;sources:Source[];retrieved:string}){
+export default function VerificationPanel({question,documentText,sources}:{question:string;documentText:string;sources:(Source & {retrieved:string})[]}){
   const [draft,set]=useState(blank)
   const [rows,save]=useState<Entry[]>([])
   const [status,say]=useState("")
@@ -23,7 +23,7 @@ export default function VerificationPanel({question,documentText,sources,retriev
   async function lookup(){
     if(!id||busy)return
     if(source?.title){
-      set(d=>({...d,record:{doi:id,title:source.title,year:source.publicationYear,via:"Crossref search record",date:retrieved}}))
+      set(d=>({...d,record:{doi:id,title:source.title,year:source.publicationYear,via:"Crossref search record",date:source.retrieved}}))
       say("DOI matched a Crossref search record.")
       return
     }
@@ -62,7 +62,7 @@ export default function VerificationPanel({question,documentText,sources,retriev
     <p>Check one public DOI at a time. Check DOI uses a matching search record or sends only the DOI to Crossref. Claims, excerpts and notes stay in this tab until cleared or reloaded.</p>
     {!!ids.length&&<label>Manuscript DOI candidates (first 50, check punctuation)
       <select disabled={busy} value="" onChange={e=>choose(e.target.value)}><option value="">Select DOI</option>{ids.map(v=><option key={v}>{v}</option>)}</select></label>}
-    {sources.some(s=>s.doi)&&<label>Use a publication from search
+    {sources.some(s=>s.doi)&&<label>Use a publication from the shortlist or search
       <select disabled={busy} value="" onChange={e=>choose(e.target.value)}><option value="">Select publication</option>{sources.map((s,i)=>s.doi&&<option key={i} value={s.doi}>{s.title}</option>)}</select></label>}
     <label>Public DOI<textarea rows={1} disabled={busy} value={draft.id} placeholder="10.1038/171737a0" onChange={e=>choose(e.target.value)}/></label>
     {draft.id&&!id&&<small>Enter a supported DOI without spaces, query parameters or extra text.</small>}

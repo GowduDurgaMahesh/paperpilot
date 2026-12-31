@@ -1,3 +1,5 @@
+import ReferenceList from "./ReferenceList";
+import {keyFor,unique,type Reference} from "./references";
 import VerificationPanel from "./VerificationPanel";
 import NoveltyPanel from "./NoveltyPanel";
 import OverlapPanel from "./OverlapPanel";
@@ -42,6 +44,8 @@ type SearchResponse = {
 
 export default function AcademicSourcesPanel({documentText="",question=""}:{documentText?:string;question?:string}={}) {
   const [retrieved,setRetrieved]=useState("");
+  const [shortlist,setShortlist]=useState<Reference[]>([]);
+  const keys=new Set(shortlist.map(keyFor));
   const apiRequest=useApiTransport();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -49,6 +53,9 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
     useState<SearchResponse["privacy"]>(undefined);
   const [error, setError] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+
+  const matches=(result?.sources??[]).map(source=>({...source,retrieved}));
+  const reviewSources=unique([...shortlist,...matches]);
 
   async function searchSources(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,6 +213,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
             )}
           </button>
         </form>
+        <ReferenceList items={shortlist} change={setShortlist}/>
 
         {error && (
           <div
@@ -250,7 +258,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
               </div>
             ) : (
               <div style={{ display: "grid", gap: "14px" }}>
-                {result.sources.map((source, index) => (
+                {matches.map((source, index) => (
                   <article
                     key={`${source.doi ?? source.url}-${index}`}
                     style={{
@@ -375,6 +383,13 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
                       Open publication record ↗
                     </a>
 
+                    <div style={{marginTop:12}}>
+                      <button type="button" className="button button-secondary"
+                        disabled={keys.has(keyFor(source))||shortlist.length>=50}
+                        onClick={()=>setShortlist(items=>unique([...items,source]).slice(0,50))}>
+                        {keys.has(keyFor(source))?"Shortlisted":shortlist.length>=50?"Shortlist full":"Add to shortlist"}
+                      </button>
+                    </div>
                     {source.doi && (
                       <p
                         style={{
@@ -427,7 +442,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
             )}
           </div>
         )}
-        <div id="paper-evidence" tabIndex={-1}><VerificationPanel question={question} documentText={documentText} sources={result?.sources??[]} retrieved={retrieved}/>
+        <div id="paper-evidence" tabIndex={-1}><VerificationPanel question={question} documentText={documentText} sources={reviewSources}/>
         </div>
         <div id="paper-literature" tabIndex={-1}><NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
         </div>

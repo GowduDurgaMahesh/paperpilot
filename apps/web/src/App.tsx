@@ -229,7 +229,7 @@ export default function App({interview,review,privateProjects=false}: {review?:i
 
   function resetWorkspace() {
     if (isUploading || !window.confirm(
-      "Start a new paper? This clears the manuscript, question, searches, evidence report, literature notes, comparisons, writing checks and interview in this tab. Download any report first. The project editor, saved projects and professor reviews stay unchanged."
+      "Start a new paper? This clears the manuscript, question, searches, reference shortlist, evidence report, literature notes, comparisons, writing checks and interview in this tab. Download your report and references first. The project editor, saved projects and professor reviews stay unchanged."
     )) return;
     setPaperNumber(n => n + 1);
     window.requestAnimationFrame(() => jumpTo("paper-document"));
@@ -287,6 +287,7 @@ export default function App({interview,review,privateProjects=false}: {review?:i
           <option disabled value="">Jump to a tool…</option>
           <option value="paper-document">Manuscript and question</option>
           <option value="paper-search">Academic source search</option>
+          <option value="paper-references">Reference shortlist</option>
           <option value="paper-evidence">Citation and claim review</option>
           <option value="paper-report">Research report</option>
           <option value="paper-literature">Novelty and literature gaps</option>
