@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef,useMemo} from "react"
-import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows} from "./doiAudit"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages} from "./doiAudit"
 import {readMatch} from "./compareReference"
 import {exportList,type Reference} from "./references"
 import "./novelty.css"
@@ -53,13 +53,19 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
   const ordered=matchedReferences(result,items)
   const [omitted,omit]=useState<string[]>([])
   const [approved,approve]=useState<string[]>([])
-  const suggestions=useMemo(()=>titleSuggestions(input,items,result),[input,items,result])
+  const [positions,setPositions]=useState<Record<string,number>>({})
+  const candidates=useMemo(()=>titleSuggestions(input,items,result),[input,items,result])
+  const suggestions=useMemo(()=>choosePassages(candidates,positions),[candidates,positions])
+  function move(key:string,index:number){
+    setPositions(previous=>({...previous,[key]:index}))
+    approve(previous=>previous.filter(value=>value!==key))
+  }
   const selected=bibliographyRows(result,items,suggestions,approved,omitted)
   const titleCount=suggestions.filter(row=>approved.includes(row.key)).length
   if(!ordered.length&&!suggestions.length)return <small>No shortlist match. Title review needs a full title of at least three words and 12 characters across up to three consecutive lines without a DOI.</small>
   return <article>
     <h4>Matched bibliography</h4>
-    <small>Draft references follow the first matching DOI or selected title in the checked text. This order may differ from citation numbers. Verify imported metadata before submission.</small>
+    <small>Draft references follow the first matching DOI or the title passage you select. This order may differ from citation numbers. Verify imported metadata before submission.</small>
     <p role="status">{selected.length} selected for export · {titleCount} by title · {items.length-selected.length} shortlist entries excluded · {result.missing.length} DOIs missing from shortlist</p>
     {suggestions.length>0&&<>
       <h4>Review possible title matches ({suggestions.length})</h4>
@@ -69,11 +75,19 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
           onChange={event=>approve(event.target.checked?[...approved,row.key]:approved.filter(key=>key!==row.key))}/>
         <span><strong>{row.item.title}</strong><br/>
           {[row.item.authors[0]||"Author unknown",row.item.publicationYear||"n.d.",row.item.journal,row.item.doi].filter(Boolean).join(" · ")}<br/>
-          <small>{row.endLine===row.line?"Line "+row.line:"Lines "+row.line+"–"+row.endLine} · {row.yearNote}{row.occurrences>1?" · Multiple occurrences":""}</small>
+          <small>{row.endLine===row.line?"Line "+row.line:"Lines "+row.line+"–"+row.endLine} · {row.yearNote}</small>
           {row.ambiguous&&<><br/><mark>Same title on multiple records. Check the edition.</mark></>}
         </span>
       </label>
-      <details><summary>Review original text</summary>
+      {row.occurrences>1&&<>
+        <div className="n-actions">
+          <button type="button" className="button button-secondary" disabled={row.index===0} onClick={()=>move(row.key,row.index-1)}>Previous passage</button>
+          <span role="status">Passage {row.index+1} of {row.occurrences}</span>
+          <button type="button" className="button button-secondary" disabled={row.index+1===row.occurrences} onClick={()=>move(row.key,row.index+1)}>Next passage</button>
+        </div>
+        <small>Changing passages clears this selection. Check the title again to include it once at the chosen position. Mentions on the same lines are grouped.</small>
+      </>}
+      <details open={row.occurrences>1}><summary>Review original text</summary>
         <blockquote style={{whiteSpace:"pre-wrap",maxHeight:220,overflow:"auto"}}>{row.context}</blockquote>
         <small>Only the reference metadata goes into the bibliography. Check that the lines belong to one entry.</small>
       </details></article>)}

@@ -100,14 +100,20 @@ export function titleSuggestions(text:string,items:Reference[],result:ReturnType
       const start=span.content.indexOf(needle)
       return start>=0&&start<span.firstEnd&&start+title.length>span.lastStart
     })
-    const first=hits[0]
-    if(!first)return []
-    const context=raw.slice(first.start,first.end+1).join("\n")
-    const years:string[]=context.match(/\b(?:18|19|20)\d{2}\b/g)??[]
-    const yearNote=!item.publicationYear||!years.length?"Year not compared":
-      years.includes(String(item.publicationYear))?"Year appears on line":"Check year difference"
+    if(!hits.length)return []
+    // Hyphen variants can describe the same original lines.
+    const ranges=hits.filter((hit,n)=>n===0||hit.start!==hits[n-1]?.start||hit.end!==hits[n-1]?.end)
+      .map(hit=>[hit.start,hit.end] as const)
+    function passage(index:number){
+      const [start,end]=ranges[index]??ranges[0]!
+      const context=raw.slice(start,end+1).join("\n")
+      const years:string[]=context.match(/\b(?:18|19|20)\d{2}\b/g)??[]
+      const yearNote=!item.publicationYear||!years.length?"Year not compared":
+        years.includes(String(item.publicationYear))?"Year appears on line":"Check year difference"
+      return {line:start+1,endLine:end+1,context,yearNote,index:ranges[index]?index:0}
+    }
     const key=JSON.stringify([item.title,item.authors,item.journal,item.publicationYear,item.doi,item.url,item.imported])
-    return [{item,key,line:first.start+1,endLine:first.end+1,context,occurrences:new Set(hits.map(hit=>hit.start)).size,yearNote,
+    return [{item,key,...passage(0),passage,occurrences:ranges.length,
       ambiguous:titles.indexOf(title)!==titles.lastIndexOf(title)}]
   }).sort((a,b)=>a.line-b.line)
 }
@@ -118,4 +124,8 @@ export function bibliographyRows(result:ReturnType<typeof audit>,items:Reference
   })).filter(row=>!omitted.includes(row.id))
   return [...exact,...suggestions.filter(row=>approved.includes(row.key))]
     .sort((a,b)=>a.line-b.line).map(row=>row.item)
+}
+
+export function choosePassages(rows:ReturnType<typeof titleSuggestions>,positions:Record<string,number>){
+  return rows.map(row=>({...row,...row.passage(positions[row.key]??0)}))
 }

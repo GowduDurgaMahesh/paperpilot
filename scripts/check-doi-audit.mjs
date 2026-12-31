@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {exportList} from "../apps/web/src/references.ts"
-import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows} from "../apps/web/src/doiAudit.ts"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages} from "../apps/web/src/doiAudit.ts"
 const a={title:"Example",doi:"10.1234/A(1)",url:""}
 const b={title:"Other",doi:null,url:"https://doi.org/10.1234/b"}
 const c={title:"Manual",doi:null,url:""}
@@ -76,3 +76,27 @@ assert.equal(wrapped("A study of fictional\nforests 10.1234/conflict").length,0)
 const outputRows=bibliographyRows(audit(snippet,[manual]),[manual],[match],[match.key],[])
 for(const format of ["txt","ris"])assert.doesNotMatch(exportList(outputRows,format),/Private|for-\n/)
 console.log("Wrapped titles, original lines, reference boundaries and privacy checks passed")
+
+const repeatedText="Introduction (2020) A Study of Fictional Forests\n10.1234/a(1)\nTest (2018) A study of\nfictional for-\nests"
+const shelf=[manual,exact]
+const comparison=audit(repeatedText,shelf)
+const choices=titleSuggestions(repeatedText,shelf,comparison)
+const firstChoice=choices[0]
+assert.equal(firstChoice.occurrences,2)
+assert.equal(firstChoice.yearNote,"Check year difference")
+const moved=choosePassages(choices,{[firstChoice.key]:1})
+assert.equal(moved[0].yearNote,"Year appears on line")
+assert.deepEqual([moved[0].line,moved[0].endLine],[3,5])
+assert.equal(firstChoice.line,1)
+assert.equal(firstChoice.passage(999).index,0)
+assert.deepEqual(bibliographyRows(comparison,shelf,choices,[firstChoice.key],[]),[manual,exact])
+assert.deepEqual(bibliographyRows(comparison,shelf,moved,[],[]),[exact])
+const chosenRows=bibliographyRows(comparison,shelf,moved,[firstChoice.key],[])
+assert.deepEqual(chosenRows,[exact,manual])
+for(const format of ["txt","ris"]){
+  const exported=exportList(chosenRows,format)
+  assert.equal(exported.match(/A Study of Fictional Forests/g).length,1)
+  assert.doesNotMatch(exported,/Introduction|fictional for-/)
+}
+assert.equal(wrapped(manual.title+" and "+manual.title)[0].occurrences,1)
+console.log("Repeated title review, passage selection and export order passed")
