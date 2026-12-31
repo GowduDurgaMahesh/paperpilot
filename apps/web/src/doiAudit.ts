@@ -18,7 +18,7 @@ export function audit(text:string,items:Reference[]){
       if(occurrences.size>500)throw Error("More than 500 distinct DOIs. Check a smaller section.")
     }
   }
-  const list=items.map(item=>({id:normalize(item.doi??"")||normalize(item.url),title:item.title}))
+  const list=items.map(item=>({id:identifier(item),title:item.title}))
   const found=Array.from(occurrences,([id,locations])=>({id,locations,title:list.find(x=>x.id===id)?.title}))
   return {
     matched:found.filter(row=>row.title!==undefined),
@@ -42,4 +42,17 @@ export function auditReport(result:ReturnType<typeof audit>){
     for(const row of rows)lines.push([row.id,row.title,"locations" in row?"Lines "+row.locations.join(", "):""].filter(Boolean).join(" · "))
   }
   return lines.join("\n")
+}
+
+function identifier(item:Reference){
+  return normalize(item.doi??"")||normalize(item.url)
+}
+
+export function matchedReferences(result:ReturnType<typeof audit>,items:Reference[]){
+  const records:Reference[]=[]
+  for(const row of result.matched){
+    const source=items.find(item=>identifier(item)===row.id)
+    if(source)records.push(source)
+  }
+  return records
 }
