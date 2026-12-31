@@ -1,3 +1,4 @@
+import VerificationPanel from "./VerificationPanel";
 import NoveltyPanel from "./NoveltyPanel";
 import OverlapPanel from "./OverlapPanel";
 import { useApiTransport } from "./apiTransport";
@@ -217,6 +218,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
           </div>
         )}
 
+        <VerificationPanel question={question} documentText={documentText} sources={result?.sources??[]} retrieved={retrieved}/>
         <NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
         <OverlapPanel documentText={documentText} retrieved={retrieved}
           abstracts={(result?.sources??[]).map(s=>({title:s.title,text:s.abstract??"",doi:s.doi}))}/>

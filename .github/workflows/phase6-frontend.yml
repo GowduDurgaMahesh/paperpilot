@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap, phase-10-integrity, phase-11-literature]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap, phase-10-integrity, phase-11-literature, phase-12-evidence]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,7 @@ jobs:
       - run: node --experimental-strip-types scripts/check-overlap.mjs
       - run: node --experimental-strip-types scripts/check-integrity.mjs
       - run: node --experimental-strip-types scripts/check-novelty.mjs
+      - run: node --experimental-strip-types scripts/check-verification.mjs
       - run: npm run check
       - name: Build integrated frontend
         env:
