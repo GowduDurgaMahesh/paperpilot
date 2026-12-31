@@ -3,7 +3,7 @@ import RisImport from "./RisImport"
 import {exportList, keyFor, publicLink, type Reference} from "./references"
 import "./novelty.css"
 
-function download(items:Reference[],format:"ris"|"txt"){
+function download(items:Reference[],format:"ris"|"txt"|"bib"){
   const blob=new Blob([exportList(items,format)],{type:"text/plain;charset=utf-8"})
   const url=URL.createObjectURL(blob)
   const anchor=document.createElement("a")
@@ -22,11 +22,12 @@ export default function ReferenceList({items,change}:{items:Reference[];change:(
       <div className="n-actions">
         <button className="button button-primary" onClick={()=>download(items,"ris")}>Download RIS</button>
         <button className="button button-secondary" onClick={()=>download(items,"txt")}>Download text list</button>
+        <button type="button" className="button button-secondary" onClick={()=>download(items,"bib")}>Download BibTeX</button>
         <button className="button button-secondary" onClick={()=>{
           if(window.confirm("Clear all shortlisted references? Entries already added to the evidence report will stay there."))change([])
         }}>Clear shortlist</button>
       </div>
-      <small>Draft metadata only. RIS uses generic records. Verify source types, names and missing fields before submitting. Search returns up to 30 authors per source. Exports exclude abstracts and your notes.</small>
+      <small>Draft metadata only. RIS uses generic records. BibTeX uses @misc and preserves author names as written. Verify source types, names and missing fields before submitting. Search returns up to 30 authors per source. Exports exclude abstracts and your notes.</small>
       {items.length>=50&&<p role="status">Shortlist full. Remove a source to add another.</p>}
       <details><summary>Preview text list</summary><p style={{whiteSpace:"pre-wrap"}}>{exportList(items,"txt")}</p></details>
       {items.some(item=>item.imported)&&<small>Open Manage shortlisted sources to compare imported references with Crossref before exporting.</small>}

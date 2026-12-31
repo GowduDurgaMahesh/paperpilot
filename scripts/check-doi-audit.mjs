@@ -122,3 +122,18 @@ for(const format of ["ris","txt"]){
 assert.deepEqual(alpha.locations,[1,1])
 assert.doesNotMatch(auditReport(scan22),/Private introduction|Later/)
 console.log("Repeated DOI positions, ordering, exclusions, reset and privacy passed")
+
+
+const special={...records[0],title:"A & B_1: 50% #1 $5 {X} \\input{bad}\nMore ^~",authors:["Research and Development","Zhou, Li"],journal:"A & B"}
+const bib=exportList([special,records[1],special],"bib")
+assert.equal((bib.match(/@misc\{/g)||[]).length,2)
+assert.ok(bib.includes("author = {{Research and Development} and {Zhou, Li}}"))
+assert.ok(bib.includes("A \\& B\\_1: 50\\% \\#1 \\$5"))
+assert.ok(bib.includes("doi = {10.1234/b}"))
+assert.doesNotMatch(bib,/\\input|Private abstract|undefined|null/)
+assert.equal(exportList([],"bib"),"")
+const keys23=rows=>exportList(rows,"bib").match(/@misc\{[^,]+/g)
+assert.deepEqual(keys23(rows22(choose22)),keys23(rows22()).reverse())
+assert.equal(keys23(rows22(choose22,[alpha.id])).length,1)
+assert.doesNotMatch(exportList(rows22(choose22),"bib"),/Private introduction|Later|Private abstract/)
+console.log("BibTeX escaping, stable citation keys, exclusions and privacy passed")

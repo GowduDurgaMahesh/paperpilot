@@ -42,7 +42,25 @@ export function unique(items:Reference[]){
   })
 }
 
-export function exportList(items:Reference[],format:"ris"|"txt"){
+// Treat imported metadata as literal text, including TeX control characters.
+function tex(value:string){
+  const escapes:Record<string,string>={"\\":"\\textbackslash{}","{":"\\textbraceleft{}","}":"\\textbraceright{}","~":"\\textasciitilde{}","^":"\\textasciicircum{}"}
+  return line(value).replace(/[\\{}~^&%$#_]/g,ch=>escapes[ch]??"\\"+ch)
+}
+
+function citationKey(item:Reference,used:Set<string>){
+  // Keep keys stable when changing the selected passage or export order.
+  let hash=2166136261
+  for(const ch of keyFor(item))hash=Math.imul(hash^ch.codePointAt(0)!,16777619)
+  const base="pp"+(item.publicationYear??"nd")+"-"+(hash>>>0).toString(36)
+  let key=base
+  for(let n=2;used.has(key);n++)key=base+"-"+n
+  used.add(key)
+  return key
+}
+
+export function exportList(items:Reference[],format:"ris"|"txt"|"bib"){
+  const used=new Set<string>()
   const rows=unique(items).map((item,i)=>{
     const title=line(item.title)
     const authors=item.authors.map(line).filter(Boolean)
@@ -50,6 +68,17 @@ export function exportList(items:Reference[],format:"ris"|"txt"){
     const journal=line(item.journal??"")
     const link=publicLink(item)
     const doi=normalize(item.doi??"")||normalize(link)
+    if(format==="bib"){
+      const fields=[
+        "title = {{"+tex(title)+"}}",
+        authors.length?"author = {"+authors.map(name=>"{"+tex(name)+"}").join(" and ")+"}":"",
+        year&&"year = {"+tex(year)+"}",
+        journal&&"howpublished = {"+tex(journal)+"}",
+        doi&&"doi = {"+doi+"}",
+        link&&"url = {"+tex(link)+"}"
+      ].filter(Boolean)
+      return "@misc{"+citationKey(item,used)+",\n  "+fields.join(",\n  ")+"\n}"
+    }
     if(format==="txt")return [
       "["+(i+1)+"] "+(authors.join(", ")||"Author unavailable")+" ("+(year||"n.d.")+").",
       title,journal,link

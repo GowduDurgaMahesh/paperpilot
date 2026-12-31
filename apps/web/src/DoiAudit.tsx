@@ -98,7 +98,7 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
       <summary>Choose DOI references for export</summary>
       <small>Included by default. Changing selection leaves your shortlist and comparison unchanged.</small>
       {result.matched.some(row=>row.locations.length>1)&&<>
-        <p>Choose a mention to set the order in the preview and both downloads. Only the reference metadata is exported.</p>
+        <p>Choose a mention to set the order in the preview and all three downloads. Only the reference metadata is exported.</p>
         <button className="button button-secondary" type="button"
           disabled={!result.matched.some(row=>doiPosition(row,doiChoices).index>0)}
           onClick={()=>setDoiChoices({})}>Reset to first DOI mentions</button>
@@ -123,12 +123,14 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
       </>}
       </article>})}
     </details>}
+    <small>BibTeX uses @misc and keeps names as written. Check entry types and author formatting before submission.</small>
     <details><summary>Preview matched bibliography</summary>
       <p style={{whiteSpace:"pre-wrap"}}>{exportList(selected,"txt")||"Select a reference for export."}</p>
     </details>
     <div className="n-actions">
       <button className="button button-primary" type="button" disabled={!selected.length} onClick={()=>download(exportList(selected,"txt"),"Paperpilot-matched.txt")}>Download matched text</button>
       <button className="button button-secondary" type="button" disabled={!selected.length} onClick={()=>download(exportList(selected,"ris"),"Paperpilot-matched.ris")}>Download matched RIS</button>
+      <button className="button button-secondary" type="button" disabled={!selected.length} onClick={()=>download(exportList(selected,"bib"),"Paperpilot-matched.bib")}>Download matched BibTeX</button>
     </div>
   </article>
 }
