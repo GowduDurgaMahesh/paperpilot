@@ -1,3 +1,4 @@
+import NoveltyPanel from "./NoveltyPanel";
 import OverlapPanel from "./OverlapPanel";
 import { useApiTransport } from "./apiTransport";
 import { useState, type FormEvent } from "react";
@@ -38,7 +39,7 @@ type SearchResponse = {
   };
 };
 
-export default function AcademicSourcesPanel({documentText=""}:{documentText?:string}={}) {
+export default function AcademicSourcesPanel({documentText="",question=""}:{documentText?:string;question?:string}={}) {
   const [retrieved,setRetrieved]=useState("");
   const apiRequest=useApiTransport();
   const [query, setQuery] = useState("");
@@ -216,6 +217,7 @@ export default function AcademicSourcesPanel({documentText=""}:{documentText?:st
           </div>
         )}
 
+        <NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
         <OverlapPanel documentText={documentText} retrieved={retrieved}
           abstracts={(result?.sources??[]).map(s=>({title:s.title,text:s.abstract??"",doi:s.doi}))}/>
         {result && (

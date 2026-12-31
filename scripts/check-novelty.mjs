@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import {concepts,screen} from "../apps/web/src/novelty.ts";
+const paper=(doi,title,abstract=null)=>({doi,title,abstract,url:"https://example.org/"+doi,publicationYear:2025});
+const batch=(query,...sources)=>({query,sources,retrieved:"2026-01-01"});
+const terms="wayfinding | navigation\npublic library | public libraries";
+const runs=[batch("a",paper("10/a","WAYFINDING"),paper("10/b","Public-library design"),paper("10/c","Navigation in public libraries")),
+ batch("b",paper("10/A","Wayfinding","Navigation tests in a public library."),paper("10/d","Navigational charts","public reading library"))];
+const r=screen(terms,runs);
+assert.equal(r.duplicates,1);
+assert.equal(r.rows.length,4);
+assert.equal(r.complete,2);
+assert.equal(r.together,1);
+assert.equal(r.missing,2);
+assert.deepEqual(r.rows[0].queries,["a","b"]);
+assert.equal(r.rows[0].hits[0].match,"Navigation");
+assert.equal(r.rows[1].inAbstract,0);
+assert.equal(r.rows[3].count,0);
+assert.equal(r.coverage[1].found,3);
+assert.equal(r.coverage[1].abstracts,1);
+assert.equal(screen("data\nmining",[batch("x",paper("a","data"),paper("b","mining"))]).complete,0);
+for(const text of ["single","a\na","a|b\nB","a|\nb","...\nb","a\nb\nc\nd\ne\nf"])assert.throws(()=>concepts(text));
+assert.throws(()=>screen(terms,[]));
+assert.throws(()=>screen(terms,[batch("empty")]));
+assert.throws(()=>screen(terms,Array(6).fill(runs[0])));
+assert.equal(screen("café\nlibrary",[batch("x",paper("a","Cafe\\u0301 library".replace("\\u0301","\u0301")))]).complete,1);
+console.log("Novelty screening tests passed");
