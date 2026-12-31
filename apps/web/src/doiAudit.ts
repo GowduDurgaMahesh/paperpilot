@@ -62,23 +62,52 @@ function words(value:string){
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim()
 }
 
+// Each candidate must consume words from both ends of its span.
+function titleWindows(raw:string[]){
+  const parts=raw.map(s=>/\b10\.\d{4,9}\//i.test(s)?"":words(s))
+  const spans:{start:number;end:number;content:string;firstEnd:number;lastStart:number}[]=[]
+  for(const [start,part] of parts.entries()){
+    if(!part)continue
+    let variants=[part]
+    for(let end=start;end<Math.min(parts.length,start+3);end++){
+      const next=parts[end]!
+      if(!next)break
+      if(end>start){
+        const prior=raw[end-1]!.trimEnd()
+        const current=raw[end]!.trimStart()
+        if(/[.!?;]["'’”)]*$/.test(prior)||/^(?:\[\d+\]|\(\d+\)|\d+[.)]\s|[•▪]|https?:\/\/|[A-Z][\p{L}’'-]+,\s*[A-Z]\.)/u.test(current))break
+        const repair=/\p{L}[-\u00ad‐]$/u.test(prior)&&/^\p{Ll}/u.test(current)
+        variants=variants.flatMap(v=>repair?[v+" "+next,v+next]:[v+" "+next])
+      }
+      for(const value of variants){
+        if(value.length>=12)spans.push({start,end,content:" "+value+" ",firstEnd:part.length,lastStart:value.length-next.length})
+      }
+    }
+  }
+  return spans
+}
+
 export function titleSuggestions(text:string,items:Reference[],result:ReturnType<typeof audit>){
   const known=new Set(result.matched.map(r=>r.id))
-  const lines=text.split(/\r\n?|\n/).map((raw,i)=>({
-    number:i+1,raw,content:/\b10\.\d{4,9}\//i.test(raw)?"":" "+words(raw)+" "
-  })).filter(line=>line.content.length>=14)
+  const raw=text.split(/\r\n?|\n/)
+  const spans=titleWindows(raw)
   const titles=items.map(item=>words(item.title))
   return items.flatMap((item,i)=>{
     const title=titles[i]!
     if(known.has(identifier(item))||title.length<12||title.split(" ").length<3)return []
-    const hits=lines.filter(line=>line.content.includes(" "+title+" "))
+    const needle=" "+title+" "
+    const hits=spans.filter(span=>{
+      const start=span.content.indexOf(needle)
+      return start>=0&&start<span.firstEnd&&start+title.length>span.lastStart
+    })
     const first=hits[0]
     if(!first)return []
-    const years:string[]=first.raw.match(/\b(?:18|19|20)\d{2}\b/g)??[]
+    const context=raw.slice(first.start,first.end+1).join("\n")
+    const years:string[]=context.match(/\b(?:18|19|20)\d{2}\b/g)??[]
     const yearNote=!item.publicationYear||!years.length?"Year not compared":
       years.includes(String(item.publicationYear))?"Year appears on line":"Check year difference"
     const key=JSON.stringify([item.title,item.authors,item.journal,item.publicationYear,item.doi,item.url,item.imported])
-    return [{item,key,line:first.number,occurrences:hits.length,yearNote,
+    return [{item,key,line:first.start+1,endLine:first.end+1,context,occurrences:new Set(hits.map(hit=>hit.start)).size,yearNote,
       ambiguous:titles.indexOf(title)!==titles.lastIndexOf(title)}]
   }).sort((a,b)=>a.line-b.line)
 }

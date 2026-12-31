@@ -56,23 +56,27 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
   const suggestions=useMemo(()=>titleSuggestions(input,items,result),[input,items,result])
   const selected=bibliographyRows(result,items,suggestions,approved,omitted)
   const titleCount=suggestions.filter(row=>approved.includes(row.key)).length
-  if(!ordered.length&&!suggestions.length)return <small>No shortlist match. Title review needs a full title of at least three words and 12 characters on one line without a DOI.</small>
+  if(!ordered.length&&!suggestions.length)return <small>No shortlist match. Title review needs a full title of at least three words and 12 characters across up to three consecutive lines without a DOI.</small>
   return <article>
     <h4>Matched bibliography</h4>
     <small>Draft references follow the first matching DOI or selected title in the checked text. This order may differ from citation numbers. Verify imported metadata before submission.</small>
     <p role="status">{selected.length} selected for export · {titleCount} by title · {items.length-selected.length} shortlist entries excluded · {result.missing.length} DOIs missing from shortlist</p>
     {suggestions.length>0&&<>
       <h4>Review possible title matches ({suggestions.length})</h4>
-      <small>Only full titles of at least three words and 12 characters on a single line without a DOI qualify. Check authors and dates before selecting. Selections affect the bibliography only. The DOI report stays unchanged.</small>
-      {suggestions.map(row=><label key={row.key} style={{display:"flex",alignItems:"baseline"}}>
+      <small>Only full titles of at least three words and 12 characters across up to three consecutive lines without a DOI qualify. Check authors and dates before selecting. Selections affect the bibliography only. The DOI report stays unchanged.</small>
+      {suggestions.map(row=><article key={row.key}><label style={{display:"flex",alignItems:"baseline"}}>
         <input type="checkbox" style={{width:18,flexShrink:0}} checked={approved.includes(row.key)}
           onChange={event=>approve(event.target.checked?[...approved,row.key]:approved.filter(key=>key!==row.key))}/>
         <span><strong>{row.item.title}</strong><br/>
           {[row.item.authors[0]||"Author unknown",row.item.publicationYear||"n.d.",row.item.journal,row.item.doi].filter(Boolean).join(" · ")}<br/>
-          <small>Line {row.line} · {row.yearNote}{row.occurrences>1?" · Multiple lines":""}</small>
+          <small>{row.endLine===row.line?"Line "+row.line:"Lines "+row.line+"–"+row.endLine} · {row.yearNote}{row.occurrences>1?" · Multiple occurrences":""}</small>
           {row.ambiguous&&<><br/><mark>Same title on multiple records. Check the edition.</mark></>}
         </span>
-      </label>)}
+      </label>
+      <details><summary>Review original text</summary>
+        <blockquote style={{whiteSpace:"pre-wrap",maxHeight:220,overflow:"auto"}}>{row.context}</blockquote>
+        <small>Only the reference metadata goes into the bibliography. Check that the lines belong to one entry.</small>
+      </details></article>)}
     </>}
     {ordered.length>0&&<details>
       <summary>Choose DOI references for export</summary>

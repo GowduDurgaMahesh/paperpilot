@@ -51,8 +51,28 @@ const selectedTitles=bibliographyRows(review,library,options,[options[1].key],[]
 assert.deepEqual(selectedTitles,[manual,exact])
 assert.deepEqual(bibliographyRows(review,library,options,[options[1].key],["10.1234/a(1)"]),[manual])
 for(const format of ["txt","ris"])assert.doesNotMatch(exportList(selectedTitles,format),/Private author|2020/)
-for(const line of ["A study of fictional forests 10.1234/other","A study of fictional forestsX","A study of fictional\nforests"]){
+for(const line of ["A study of fictional forests 10.1234/other","A study of fictional forestsX","A study of fictional\n\nforests"]){
   assert.equal(titleSuggestions(line,library,audit(line,library)).length,0)
 }
 assert.equal(titleSuggestions("The book",[ {...manual,title:"The book"} ],audit("The book",[])).length,0)
 console.log("Title review, ambiguity, explicit inclusion and mixed export tests passed")
+
+function wrapped(value,source=manual){
+  return titleSuggestions(value,[source],audit(value,[source]))
+}
+const snippet="Private 2018. A study of\nfictional for-\nests"
+const [match]=wrapped("Earlier 2020\r\n"+snippet.replaceAll("\n","\r\n")+"\r\nAfter")
+assert.deepEqual([match.line,match.endLine,match.context,match.occurrences],[2,4,snippet,1])
+assert.equal(match.yearNote,"Year appears on line")
+assert.equal(wrapped("Earlier 2020\nA study of fictional\nforests")[0].yearNote,"Year not compared")
+assert.equal(wrapped("A study of fictional\nforests")[0].endLine,2)
+assert.equal(wrapped("A study of fictional\nforests\nA study of fictional forests")[0].occurrences,2)
+assert.equal(wrapped("A study of fictional-\nforests")[0].line,1)
+for(const mid of ["\n\n",".\n","\n[2] ","\n2. ","\n• ","\n(3) ","\n10.1234/other "]){
+  assert.equal(wrapped("A study of fictional"+mid+"forests").length,0)
+}
+assert.equal(wrapped("A study\nof\nfictional\nforests").length,0)
+assert.equal(wrapped("A study of fictional\nforests 10.1234/conflict").length,0)
+const outputRows=bibliographyRows(audit(snippet,[manual]),[manual],[match],[match.key],[])
+for(const format of ["txt","ris"])assert.doesNotMatch(exportList(outputRows,format),/Private|for-\n/)
+console.log("Wrapped titles, original lines, reference boundaries and privacy checks passed")
