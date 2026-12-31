@@ -56,3 +56,37 @@ export function matchedReferences(result:ReturnType<typeof audit>,items:Referenc
   }
   return records
 }
+
+
+function words(value:string){
+  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim()
+}
+
+export function titleSuggestions(text:string,items:Reference[],result:ReturnType<typeof audit>){
+  const known=new Set(result.matched.map(r=>r.id))
+  const lines=text.split(/\r\n?|\n/).map((raw,i)=>({
+    number:i+1,raw,content:/\b10\.\d{4,9}\//i.test(raw)?"":" "+words(raw)+" "
+  })).filter(line=>line.content.length>=14)
+  const titles=items.map(item=>words(item.title))
+  return items.flatMap((item,i)=>{
+    const title=titles[i]!
+    if(known.has(identifier(item))||title.length<12||title.split(" ").length<3)return []
+    const hits=lines.filter(line=>line.content.includes(" "+title+" "))
+    const first=hits[0]
+    if(!first)return []
+    const years=first.raw.match(/\b(?:18|19|20)\d{2}\b/g)??[]
+    const yearNote=!item.publicationYear||!years.length?"Year not compared":
+      years.includes(String(item.publicationYear))?"Year appears on line":"Check year difference"
+    const key=JSON.stringify([item.title,item.authors,item.journal,item.publicationYear,item.doi,item.url,item.imported])
+    return [{item,key,line:first.number,occurrences:hits.length,yearNote,
+      ambiguous:titles.indexOf(title)!==titles.lastIndexOf(title)}]
+  }).sort((a,b)=>a.line-b.line)
+}
+
+export function bibliographyRows(result:ReturnType<typeof audit>,items:Reference[],suggestions:ReturnType<typeof titleSuggestions>,approved:string[],omitted:string[]){
+  const exact=matchedReferences(result,items).map((item,i)=>({
+    item,line:result.matched[i]!.locations[0]!,id:result.matched[i]!.id
+  })).filter(row=>!omitted.includes(row.id))
+  return [...exact,...suggestions.filter(row=>approved.includes(row.key))]
+    .sort((a,b)=>a.line-b.line).map(row=>row.item)
+}

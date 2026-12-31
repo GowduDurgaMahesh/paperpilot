@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef,useMemo} from "react"
-import {audit,auditReport,matchedReferences} from "./doiAudit"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows} from "./doiAudit"
 import {readMatch} from "./compareReference"
 import {exportList,type Reference} from "./references"
 import "./novelty.css"
@@ -49,24 +49,40 @@ function download(report:string,filename="Paperpilot-DOI-comparison.txt"){
   setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 
-function Bibliography({result,items}:{result:ReturnType<typeof audit>;items:Reference[]}){
+function Bibliography({result,items,input}:{input:string;result:ReturnType<typeof audit>;items:Reference[]}){
   const ordered=matchedReferences(result,items)
   const [omitted,omit]=useState<string[]>([])
-  const selected=ordered.filter((_,index)=>!omitted.includes(result.matched[index]!.id))
-  if(!ordered.length)return <small>Match a DOI to a shortlisted source to export a bibliography.</small>
+  const [approved,approve]=useState<string[]>([])
+  const suggestions=useMemo(()=>titleSuggestions(input,items,result),[input,items,result])
+  const selected=bibliographyRows(result,items,suggestions,approved,omitted)
+  const titleCount=suggestions.filter(row=>approved.includes(row.key)).length
+  if(!ordered.length&&!suggestions.length)return <small>No shortlist match. Title review needs a full title of at least three words and 12 characters on one line without a DOI.</small>
   return <article>
     <h4>Matched bibliography</h4>
-    <small>Draft references follow the first appearance of each DOI in the checked text. This order may differ from citation numbers. Verify imported metadata before submission.</small>
-    <p role="status">{selected.length} of {ordered.length} matches selected · {items.length-ordered.length} unmatched shortlist entries excluded · {result.missing.length} DOIs missing from shortlist</p>
-    <details>
-      <summary>Choose references for export</summary>
+    <small>Draft references follow the first matching DOI or selected title in the checked text. This order may differ from citation numbers. Verify imported metadata before submission.</small>
+    <p role="status">{selected.length} selected for export · {titleCount} by title · {items.length-selected.length} shortlist entries excluded · {result.missing.length} DOIs missing from shortlist</p>
+    {suggestions.length>0&&<>
+      <h4>Review possible title matches ({suggestions.length})</h4>
+      <small>Only full titles of at least three words and 12 characters on a single line without a DOI qualify. Check authors and dates before selecting. Selections affect the bibliography only. The DOI report stays unchanged.</small>
+      {suggestions.map(row=><label key={row.key} style={{display:"flex",alignItems:"baseline"}}>
+        <input type="checkbox" style={{width:18,flexShrink:0}} checked={approved.includes(row.key)}
+          onChange={event=>approve(event.target.checked?[...approved,row.key]:approved.filter(key=>key!==row.key))}/>
+        <span><strong>{row.item.title}</strong><br/>
+          {[row.item.authors[0]||"Author unknown",row.item.publicationYear||"n.d.",row.item.journal,row.item.doi].filter(Boolean).join(" · ")}<br/>
+          <small>Line {row.line} · {row.yearNote}{row.occurrences>1?" · Multiple lines":""}</small>
+          {row.ambiguous&&<><br/><mark>Same title on multiple records. Check the edition.</mark></>}
+        </span>
+      </label>)}
+    </>}
+    {ordered.length>0&&<details>
+      <summary>Choose DOI references for export</summary>
       <small>Included by default. Changing selection leaves your shortlist and comparison unchanged.</small>
       {result.matched.map((row,i)=><label key={row.id} style={{display:"flex",alignItems:"baseline"}}>
         <input type="checkbox" style={{width:18,flexShrink:0}} checked={!omitted.includes(row.id)}
           onChange={event=>omit(event.target.checked?omitted.filter(id=>id!==row.id):[...omitted,row.id])}/>
         <span>{row.title} · Line {row.locations[0]}{ordered[i]?.imported?" · RIS import":""}<br/><small>{row.id}</small></span>
       </label>)}
-    </details>
+    </details>}
     <details><summary>Preview matched bibliography</summary>
       <p style={{whiteSpace:"pre-wrap"}}>{exportList(selected,"txt")||"Select a reference for export."}</p>
     </details>
@@ -94,19 +110,19 @@ export default function DoiAudit({documentText,items,change}:{documentText:strin
   }
   const result=useMemo(()=>checked?audit(input,items):null,[checked,input,items])
   return <section className="novelty11" tabIndex={-1} id="paper-doi-audit" aria-label="DOI comparison">
-    <h3>Compare DOIs with your shortlist</h3>
+    <h3>Compare DOIs and titles with your shortlist</h3>
     <p>Check a bibliography or manuscript in this tab. Only “Look up DOI” sends the selected public identifier to Crossref. Review each result before adding it.</p>
     {documentText&&<button type="button" className="button button-secondary" disabled={!!input} onClick={()=>edit(documentText)}>Use extracted manuscript</button>}
-    <label>Text to check for DOIs<textarea rows={4} value={input} onChange={e=>edit(e.target.value)}/></label>
+    <label>Text to check for DOIs and titles<textarea rows={4} value={input} onChange={e=>edit(e.target.value)}/></label>
     <small>{input.length.toLocaleString()} / 200,000 characters · Up to 500 distinct DOIs. Broken lines, uncommon punctuation and unsupported formats can affect matches.</small>
     <div className="n-actions">
-      <button type="button" className="button button-primary" disabled={!input.trim()} onClick={scan}>Compare DOIs</button>
+      <button type="button" className="button button-primary" disabled={!input.trim()} onClick={scan}>Compare DOIs and titles</button>
       <button type="button" className="button button-secondary" onClick={()=>edit("")}>Clear DOI check</button>
     </div>
     {error&&<p role="alert">{error}</p>}
     {result&&<>
       <p role="status">{result.matched.length} matched · {result.missing.length} missing from shortlist · {result.repeated.length} repeated in text · {result.skipped} unsupported candidates skipped</p>
-      {!result.matched.length&&!result.missing.length&&<strong>No supported DOIs found. Check the text manually.</strong>}
+      {!result.matched.length&&!result.missing.length&&<strong>No supported DOIs found. Check the text and any title suggestions below.</strong>}
       <small>Line numbers refer to the text above. Repeated mentions can be intentional. Matches only confirm the same identifier appears in both lists.</small>
       {result.missing.length>0&&<><h4>Missing from shortlist</h4>
         <div style={{maxHeight:420,overflowY:"auto"}}>
@@ -115,7 +131,7 @@ export default function DoiAudit({documentText,items,change}:{documentText:strin
             <Lookup id={row.id} full={items.length>=50} add={item=>change([...items,item])}/>
           </article>)}
         </div></>}
-      <Bibliography result={result} items={items}/>
+      <Bibliography input={input} result={result} items={items}/>
       <details><summary>Repeated in text ({result.repeated.length})</summary>
         {result.repeated.map(r=><p key={r.id}>{r.id} · Lines {r.locations.join(", ")}</p>)}
       </details>

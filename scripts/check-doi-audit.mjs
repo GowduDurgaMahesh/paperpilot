@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {exportList} from "../apps/web/src/references.ts"
-import {audit,auditReport,matchedReferences} from "../apps/web/src/doiAudit.ts"
+import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows} from "../apps/web/src/doiAudit.ts"
 const a={title:"Example",doi:"10.1234/A(1)",url:""}
 const b={title:"Other",doi:null,url:"https://doi.org/10.1234/b"}
 const c={title:"Manual",doi:null,url:""}
@@ -33,3 +33,26 @@ for(const format of ["ris","txt"]){
   assert.doesNotMatch(output,/Private|Manual|notfound/)
 }
 console.log("Matched bibliography order, exclusions and export checks passed")
+
+const manual={...records[2],title:"A Study of Fictional Forests",publicationYear:2018}
+const later={...manual,publicationYear:2020}
+const exact={...records[0],title:"A Different Example Book"}
+const library=[exact,later,manual]
+const draft="Private author (2018). A study of fictional—forests.\n10.1234/A(1)\nA STUDY OF FICTIONAL FORESTS\nA Different Example Book"
+const review=audit(draft,library)
+const options=titleSuggestions(draft,library,review)
+assert.equal(options.length,2)
+assert.equal(options[0].yearNote,"Check year difference")
+assert.equal(options[1].yearNote,"Year appears on line")
+assert.equal(options[1].ambiguous,true)
+assert.equal(options[1].occurrences,2)
+assert.deepEqual(bibliographyRows(review,library,options,[],[]),[exact])
+const selectedTitles=bibliographyRows(review,library,options,[options[1].key],[])
+assert.deepEqual(selectedTitles,[manual,exact])
+assert.deepEqual(bibliographyRows(review,library,options,[options[1].key],["10.1234/a(1)"]),[manual])
+for(const format of ["txt","ris"])assert.doesNotMatch(exportList(selectedTitles,format),/Private author|2020/)
+for(const line of ["A study of fictional forests 10.1234/other","A study of fictional forestsX","A study of fictional\nforests"]){
+  assert.equal(titleSuggestions(line,library,audit(line,library)).length,0)
+}
+assert.equal(titleSuggestions("The book",[ {...manual,title:"The book"} ],audit("The book",[])).length,0)
+console.log("Title review, ambiguity, explicit inclusion and mixed export tests passed")
