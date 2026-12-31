@@ -55,7 +55,7 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
   const [isSearching, setIsSearching] = useState(false);
 
   const matches=(result?.sources??[]).map(source=>({...source,retrieved}));
-  const reviewSources=unique([...shortlist,...matches]);
+  const reviewSources=unique([...matches,...shortlist]);
 
   async function searchSources(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

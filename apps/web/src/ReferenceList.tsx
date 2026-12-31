@@ -1,3 +1,4 @@
+import RisImport from "./RisImport"
 import {exportList, keyFor, publicLink, type Reference} from "./references"
 import "./novelty.css"
 
@@ -14,7 +15,8 @@ function download(items:Reference[],format:"ris"|"txt"){
 export default function ReferenceList({items,change}:{items:Reference[];change:(items:Reference[])=>void}){
   return <section id="paper-references" tabIndex={-1} className="novelty11" aria-label="Reference shortlist">
     <h3 aria-live="polite">Reference shortlist ({items.length}/50)</h3>
-    <p>Keep sources across searches in this tab. Download before reloading, signing out or starting a new paper.</p>
+    <p>Keep sources across searches in this tab. Download RIS to restore later, before reloading, signing out or starting a new paper.</p>
+    <RisImport items={items} change={change}/>
     {!items.length?<small>Choose “Add to shortlist” on a search result. Shortlisted DOIs will also appear in citation review.</small>:<>
       <div className="n-actions">
         <button className="button button-primary" onClick={()=>download(items,"ris")}>Download RIS</button>
@@ -29,9 +31,10 @@ export default function ReferenceList({items,change}:{items:Reference[];change:(
       <details><summary>Manage shortlisted sources</summary>
       {items.map((item,i)=><article key={keyFor(item)}>
         <strong>{i+1}. {item.title}</strong>
+        {item.imported&&<small>Imported RIS · unverified</small>}
         <small>{[item.authors[0],item.publicationYear,item.journal].filter(Boolean).join(" · ")}</small>
         <div className="n-actions">
-          {publicLink(item)&&<a target="_blank" rel="noreferrer" href={publicLink(item)}>Open source</a>}
+          {publicLink(item)&&<a target="_blank" rel="noreferrer" href={publicLink(item)}>{item.imported&&!item.doi?"Open external link · "+new URL(publicLink(item)).hostname:"Open source"}</a>}
           <button className="button button-secondary" onClick={()=>change(items.filter((_,j)=>j!==i))}>Remove reference {i+1}</button>
         </div>
       </article>)}

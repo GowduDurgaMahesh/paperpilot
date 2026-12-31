@@ -9,6 +9,8 @@ export type Reference = {
   url:string
   abstract:string|null
   retrieved:string
+  imported?:boolean
+  provider?:"Crossref"
 }
 
 const line=(value:string)=>value.replace(/[\s\u0000-\u001f\u007f-\u009f]+/g," ").trim()
