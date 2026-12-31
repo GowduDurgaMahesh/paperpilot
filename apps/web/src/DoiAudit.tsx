@@ -1,3 +1,4 @@
+import CitationBuilder from "./CitationBuilder"
 import {useState,useEffect,useRef,useMemo} from "react"
 import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages,doiPosition} from "./doiAudit"
 import {readMatch} from "./compareReference"
@@ -123,6 +124,7 @@ function Bibliography({result,items,input}:{input:string;result:ReturnType<typeo
       </>}
       </article>})}
     </details>}
+      <CitationBuilder items={selected} matched/>
       <details><summary>Preview matched BibTeX</summary>
         <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:320,overflowY:"auto"}}>{exportList(selected,"bib")||"Select a reference for export."}</pre>
       </details>

@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap, phase-10-integrity, phase-11-literature, phase-12-evidence, phase-13-workspace, phase-14-references, phase-15-ris, phase-16-reference-review, phase-17-doi-audit, phase-18-matched-bibliography, phase-19-title-review, phase-20-wrapped-titles, phase-21-title-occurrences, phase-22-doi-positions, phase-23-bibtex]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap, phase-10-integrity, phase-11-literature, phase-12-evidence, phase-13-workspace, phase-14-references, phase-15-ris, phase-16-reference-review, phase-17-doi-audit, phase-18-matched-bibliography, phase-19-title-review, phase-20-wrapped-titles, phase-21-title-occurrences, phase-22-doi-positions, phase-23-bibtex, phase-24-latex-citations]
   workflow_dispatch:
 permissions:
   contents: read

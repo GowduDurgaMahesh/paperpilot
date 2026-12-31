@@ -1,3 +1,4 @@
+import CitationBuilder from "./CitationBuilder"
 import ReferenceReview from "./ReferenceReview"
 import RisImport from "./RisImport"
 import {exportList, keyFor, publicLink, type Reference} from "./references"
@@ -29,6 +30,7 @@ export default function ReferenceList({items,change}:{items:Reference[];change:(
       </div>
       <small>Draft metadata only. RIS uses generic records. BibTeX uses @misc and preserves author names as written. Verify source types, names and missing fields before submitting. Search returns up to 30 authors per source. Exports exclude abstracts and your notes.</small>
       {items.length>=50&&<p role="status">Shortlist full. Remove a source to add another.</p>}
+      <CitationBuilder items={items}/>
       <details><summary>Preview BibTeX</summary>
         <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:320,overflowY:"auto"}}>{exportList(items,"bib")||"Select a reference for export."}</pre>
       </details>

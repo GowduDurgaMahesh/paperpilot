@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import {exportList} from "../apps/web/src/references.ts"
+import {exportList,citationRows,citeCommand} from "../apps/web/src/references.ts"
 import {audit,auditReport,matchedReferences,titleSuggestions,bibliographyRows,choosePassages,doiPosition} from "../apps/web/src/doiAudit.ts"
 const a={title:"Example",doi:"10.1234/A(1)",url:""}
 const b={title:"Other",doi:null,url:"https://doi.org/10.1234/b"}
@@ -137,3 +137,17 @@ assert.deepEqual(keys23(rows22(choose22)),keys23(rows22()).reverse())
 assert.equal(keys23(rows22(choose22,[alpha.id])).length,1)
 assert.doesNotMatch(exportList(rows22(choose22),"bib"),/Private introduction|Later|Private abstract/)
 console.log("BibTeX escaping, stable citation keys, exclusions and privacy passed")
+
+
+const citations=citationRows([special,records[1],special])
+const ids=citations.map(row=>row.key)
+assert.deepEqual(ids,[...bib.matchAll(/@misc\{([^,]+),/g)].map(m=>m[1]))
+assert.equal(citeCommand(citations,[]),"")
+assert.equal(citeCommand([],ids),"")
+assert.equal(citeCommand(citations,[ids[1],ids[1],"stale"]),"\\cite{"+ids[1]+"}")
+assert.equal(citeCommand(citations,ids.slice().reverse()),"\\cite{"+ids.join(",")+"}")
+const chosen24=rows22(choose22,[alpha.id])
+assert.equal(citeCommand(citationRows(chosen24),ids),"\\cite{"+ids[1]+"}")
+assert.equal(citeCommand(citationRows(rows22(choose22)),ids),"\\cite{"+ids[1]+","+ids[0]+"}")
+assert.match(citeCommand(citationRows([records[2]]),citationRows([records[2]]).map(r=>r.key)),/^\\cite\{pp[0-9a-z-]+\}$/)
+console.log("LaTeX citation commands match BibTeX keys, order and exclusions")

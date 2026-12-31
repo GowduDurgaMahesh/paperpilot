@@ -59,9 +59,18 @@ function citationKey(item:Reference,used:Set<string>){
   return key
 }
 
-export function exportList(items:Reference[],format:"ris"|"txt"|"bib"){
+export function citationRows(items:Reference[]){
   const used=new Set<string>()
-  const rows=unique(items).map((item,i)=>{
+  return unique(items).map(item=>({item,key:citationKey(item,used)}))
+}
+
+export function citeCommand(rows:ReturnType<typeof citationRows>,selected:string[]){
+  const keys=rows.filter(row=>selected.includes(row.key)).map(row=>row.key)
+  return keys.length?"\\cite{"+keys.join(",")+"}":""
+}
+
+export function exportList(items:Reference[],format:"ris"|"txt"|"bib"){
+  const rows=citationRows(items).map(({item,key},i)=>{
     const title=line(item.title)
     const authors=item.authors.map(line).filter(Boolean)
     const year=item.publicationYear?String(item.publicationYear):""
@@ -77,7 +86,7 @@ export function exportList(items:Reference[],format:"ris"|"txt"|"bib"){
         doi&&"doi = {"+doi+"}",
         link&&"url = {"+tex(link)+"}"
       ].filter(Boolean)
-      return "@misc{"+citationKey(item,used)+",\n  "+fields.join(",\n  ")+"\n}"
+      return "@misc{"+key+",\n  "+fields.join(",\n  ")+"\n}"
     }
     if(format==="txt")return [
       "["+(i+1)+"] "+(authors.join(", ")||"Author unavailable")+" ("+(year||"n.d.")+").",
