@@ -1,3 +1,4 @@
+import IntegrityPanel from "./IntegrityPanel";
 import ProjectPanel from "./ProjectPanel";
 import { useApiTransport } from "./apiTransport";
 
@@ -817,6 +818,7 @@ export default function App({interview,review,privateProjects=false}: {review?:i
       </section>
 
       <AcademicSourcesPanel documentText={document?.text??""}/>
+      <IntegrityPanel key={document?"extracted":"manual"} documentText={document?.text??""}/>
       {interview && interviewRequest && <InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/>}
       {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
       {review}

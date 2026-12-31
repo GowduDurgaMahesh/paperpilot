@@ -1,7 +1,7 @@
 name: Phase 6 integrated frontend verification
 on:
   push:
-    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap]
+    branches: [phase-6-integration, supabase-edge-integration, phase-7-interviews, phase-8-professor-review, phase-9-source-overlap, phase-10-integrity]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run build --workspace=@paperpilot/shared
       - run: node --experimental-strip-types scripts/check-overlap.mjs
+      - run: node --experimental-strip-types scripts/check-integrity.mjs
       - run: npm run check
       - name: Build integrated frontend
         env:

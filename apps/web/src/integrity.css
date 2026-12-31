@@ -1,0 +1,16 @@
+.integrity10{margin:24px auto;color:var(--ink,#18221d);background:var(--surface,white);line-height:1.55;overflow-wrap:anywhere}
+.integrity10 :is(.integrity-body,article,details[open],details label,.integrity-summary){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.integrity10 .integrity-body{padding:clamp(16px,3vw,28px)}
+.integrity10 :is(h4,blockquote,p){margin:0}
+.integrity10 :is(textarea,details input,article,.integrity-summary){padding:14px;border:1px solid var(--border);background:var(--canvas,#f7f8f6);color:inherit;border-radius:12px;min-width:0}
+.integrity10 :is(textarea,details input){font:inherit;width:100%;resize:vertical}
+.integrity10 .integrity-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.integrity10 .button{height:auto;min-height:44px;white-space:normal;justify-self:start}
+.integrity10 :is(small,article p){color:var(--muted)}
+.integrity10 blockquote{border-left:3px solid var(--green);padding-left:12px;white-space:pre-wrap}
+.integrity10 mark{background:#dbeadf;color:#102a1d}
+[data-theme=dark] .integrity10 mark{background:#e8e5de;color:#181818}
+.integrity10 :is(progress,input){accent-color:var(--green)}
+.integrity10 progress{width:100%}
+.integrity10 article.reviewed{border-color:var(--green)}
+.integrity10 summary{cursor:pointer;font-weight:600}
