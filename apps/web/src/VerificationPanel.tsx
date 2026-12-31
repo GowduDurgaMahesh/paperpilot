@@ -84,7 +84,8 @@ export default function VerificationPanel({question,documentText,sources,retriev
     {field("notes","Review notes",2)}
     <div className="n-actions"><button className="button button-primary" disabled={busy||!(id||draft.claim.trim()||draft.title.trim())||!!(draft.id&&!id)} onClick={()=>{save([...rows,{...draft,id}]);set(blank);say("Entry added to the report.")}}>Add to report</button>
     <button className="button" disabled={busy} onClick={()=>{set(blank);say("")}}>Clear draft</button></div>
-    <h4>Research report ({rows.length})</h4>
+    <h4 id="paper-report" tabIndex={-1}>Research report ({rows.length})</h4>
+    {!rows.length&&<p>Add a claim or citation above to preview and download a report.</p>}
     {!!rows.length&&<>
       <small>Includes the current question and added entries, including private excerpts. Keep the downloaded file private.</small>
       {rows.map((r,i)=><div className="n-actions" key={i}><span>{i+1}. {(r.claim||r.title||r.id).slice(0,70)} · {r.verdict}</span><button className="button" onClick={()=>save(rows.filter((_,j)=>i!==j))}>Remove entry {i+1}</button></div>)}

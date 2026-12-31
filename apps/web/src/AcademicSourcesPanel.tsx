@@ -218,10 +218,6 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
           </div>
         )}
 
-        <VerificationPanel question={question} documentText={documentText} sources={result?.sources??[]} retrieved={retrieved}/>
-        <NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
-        <OverlapPanel documentText={documentText} retrieved={retrieved}
-          abstracts={(result?.sources??[]).map(s=>({title:s.title,text:s.abstract??"",doi:s.doi}))}/>
         {result && (
           <div
             className="results"
@@ -431,6 +427,13 @@ export default function AcademicSourcesPanel({documentText="",question=""}:{docu
             )}
           </div>
         )}
+        <div id="paper-evidence" tabIndex={-1}><VerificationPanel question={question} documentText={documentText} sources={result?.sources??[]} retrieved={retrieved}/>
+        </div>
+        <div id="paper-literature" tabIndex={-1}><NoveltyPanel question={question} current={result?{query:result.query,retrieved,sources:result.sources}:null}/>
+        </div>
+        <div id="paper-overlap" tabIndex={-1}><OverlapPanel documentText={documentText} retrieved={retrieved}
+          abstracts={(result?.sources??[]).map(s=>({title:s.title,text:s.abstract??"",doi:s.doi}))}/>
+        </div>
       </div>
     </section>
   );

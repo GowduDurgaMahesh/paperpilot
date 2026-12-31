@@ -50,7 +50,7 @@ export function flags(e:Entry){
 export function report(rows:Entry[],question:string){
   return ["PAPERPILOT • Research evidence report",new Date().toISOString(),
     "Research question — "+(question.trim()||"Unspecified"),
-    rows.length+" entries • "+rows.filter(e=>e.verdict==="Unresolved").length+" unresolved • "+rows.filter(e=>flags(e).length).length+" with warnings",
+    rows.length+(rows.length===1?" entry • ":" entries • ")+rows.filter(e=>e.verdict==="Unresolved").length+" unresolved • "+rows.filter(e=>flags(e).length).length+" with warnings",
     "Scope limited to added entries. Metadata cannot establish factual support. Number and negation checks may miss errors or raise false alarms. Verdicts are human assessments. Confirm context in the original source.",
     ...rows.map((e,i)=>["ENTRY "+(i+1),"Submitted citation — "+[e.title,e.year,e.id].filter(Boolean).join(" · "),
       e.record?[e.record.title,e.record.year??"Year unavailable","https://doi.org/"+e.record.doi,e.record.via,e.record.date].join(" · "):"No confirmed source record",

@@ -1,3 +1,4 @@
+import "./workspace-nav.css";
 import IntegrityPanel from "./IntegrityPanel";
 import ProjectPanel from "./ProjectPanel";
 import { useApiTransport } from "./apiTransport";
@@ -88,8 +89,16 @@ export default function App({interview,review,privateProjects=false}: {review?:i
   const [isUploading, setIsUploading] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const [paperNumber, setPaperNumber] = useState(0);
+
+  function jumpTo(id: string) {
+    const target = window.document.getElementById(id);
+    target?.focus({preventScroll: true});
+    target?.scrollIntoView({block: "start"});
+  }
+
   function chooseFile(file: File | undefined) {
-    if (!file) return;
+    if (!file || isUploading) return;
 
     setDocument(null);
     setQuestion("");
@@ -219,6 +228,11 @@ export default function App({interview,review,privateProjects=false}: {review?:i
   }
 
   function resetWorkspace() {
+    if (isUploading || !window.confirm(
+      "Start a new paper? This clears the manuscript, question, searches, evidence report, literature notes, comparisons, writing checks and interview in this tab. Download any report first. The project editor, saved projects and professor reviews stay unchanged."
+    )) return;
+    setPaperNumber(n => n + 1);
+    window.requestAnimationFrame(() => jumpTo("paper-document"));
     setSelectedFile(null);
     setDocument(null);
     setQuestion("");
@@ -268,7 +282,24 @@ export default function App({interview,review,privateProjects=false}: {review?:i
         </p>
       </section>
 
-      <section className="workspace" aria-labelledby="workspace-heading">
+      <nav className="workspace-nav" aria-label="Research workspace">
+        <select aria-label="Jump to a research tool" value="" onChange={e => jumpTo(e.target.value)}>
+          <option disabled value="">Jump to a tool…</option>
+          <option value="paper-document">Manuscript and question</option>
+          <option value="paper-search">Academic source search</option>
+          <option value="paper-evidence">Citation and claim review</option>
+          <option value="paper-report">Research report</option>
+          <option value="paper-literature">Novelty and literature gaps</option>
+          <option value="paper-overlap">Source overlap</option>
+          <option value="paper-integrity">Writing and research integrity</option>
+          {interview && interviewRequest && <option value="paper-interview">Research interview</option>}
+          {privateProjects && <option value="paper-projects">Private saved projects</option>}
+          {review && <option value="paper-reviews">Professor review</option>}
+        </select>
+        <button type="button" disabled={isUploading} onClick={resetWorkspace}>Start new paper</button>
+      </nav>
+
+      <section id="paper-document" tabIndex={-1} className="workspace" aria-labelledby="workspace-heading">
         <div className="section-heading">
           <div>
             <p className="eyebrow">
@@ -817,11 +848,13 @@ export default function App({interview,review,privateProjects=false}: {review?:i
         )}
       </section>
 
+      <div key={paperNumber} id="paper-search" tabIndex={-1}>
       <AcademicSourcesPanel question={question} documentText={document?.text??""}/>
-      <IntegrityPanel key={document?"extracted":"manual"} documentText={document?.text??""}/>
-      {interview && interviewRequest && <InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/>}
-      {privateProjects&&<ProjectPanel manuscript={document?.text??null}/>}
-      {review}
+      <div id="paper-integrity" tabIndex={-1}><IntegrityPanel key={document?"extracted":"manual"} documentText={document?.text??""}/></div>
+      {interview && interviewRequest && <div id="paper-interview" tabIndex={-1}><InterviewPanel key={interview.accountId+(document ? "-paper" : "-manual")} documentText={document?.text??""} request={interviewRequest} providerLabel={interview.providerLabel}/></div>}
+      </div>
+      {privateProjects&&<div id="paper-projects" tabIndex={-1}><ProjectPanel manuscript={document?.text??null}/></div>}
+      {review && <div id="paper-reviews" tabIndex={-1}>{review}</div>}
       <footer className="footer">
         <span>Paperpilot · Research with evidence.</span>
         <span>
